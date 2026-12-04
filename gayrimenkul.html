@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Kat Bazlı Gayrimenkul Değerleme - Güneşlenme Analizi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { overflow: hidden; background: #0f172a; color: #f8fafc; }
+    #canvas-container { width: 100vw; height: 100vh; }
+
+    .panel {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 360px;
+      max-height: calc(100vh - 52px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.55);
+      z-index: 10;
+    }
+    .panel::-webkit-scrollbar { width: 6px; }
+    .panel::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+
+    .panel h1 { font-size: 15px; font-weight: 700; margin-bottom: 3px; color: #38bdf8; }
+    .panel p.sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 10px; line-height: 1.35; }
+
+    .control-row { margin-bottom: 10px; }
+    .control-row label { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+
+    .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; margin: 8px 0; }
+    .legend-bar { flex: 1; height: 7px; border-radius: 999px; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); }
+
+    .poi-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .poi-item { display: flex; align-items: center; gap: 4px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .info-card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 11.5px;
+      margin-bottom: 10px;
+    }
+    .info-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
+      white-space: nowrap;
+    }
+    .badge.ref { background: rgba(250, 204, 21, 0.2); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
+
+    .price-big { font-size: 17px; font-weight: 800; color: #4ade80; margin: 3px 0 8px; }
+    .metric { display: flex; justify-content: space-between; padding: 3.5px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.14); color: #e2e8f0; }
+    .metric:last-child { border-bottom: none; }
+    .metric span:first-child { color: #94a3b8; }
+
+    .manual-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 11.5px;
+    }
+    .manual-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .age-control {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 8px 9px;
+      margin-bottom: 8px;
+    }
+    .age-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .age-input-wrap { display: flex; align-items: center; gap: 4px; }
+    input[type="number"] {
+      width: 58px;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field.full { grid-column: span 2; }
+    .field label { font-size: 10.5px; color: #94a3b8; }
+    select, input[type="checkbox"] { cursor: pointer; }
+    select {
+      width: 100%;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11px;
+      outline: none;
+    }
+    select:focus { border-color: #38bdf8; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: #e2e8f0;
+      user-select: none;
+    }
+    .check-row input { accent-color: #38bdf8; width: 14px; height: 14px; }
+
+    .btn-reset {
+      margin-top: 8px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 7px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background: rgba(148, 163, 184, 0.24); }
+
+    .help-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #cbd5e1;
+      z-index: 10;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="panel">
+    <h1>3D Gerçekçi Mahalle Değerleme</h1>
+    <p class="sub">Kat puanları, 3D güneşlenme/gölgeleme ve manuel bina özellikleri</p>
+
+    <div class="control-row">
+      <label>
+        <span>Esneklik Katsayısı (α)</span>
+        <strong id="alpha-val">1.25</strong>
+      </label>
+      <input id="alpha-slider" type="range" min="0.5" max="2.5" step="0.05" value="1.25" />
+    </div>
+
+    <div class="legend">
+      <span>Düşük</span>
+      <div class="legend-bar"></div>
+      <span>Yüksek TL/m²</span>
+    </div>
+
+    <div class="poi-legend">
+      <div class="poi-item"><span class="dot" style="background:#ef4444;"></span>Hastane</div>
+      <div class="poi-item"><span class="dot" style="background:#f97316;"></span>Okul</div>
+      <div class="poi-item"><span class="dot" style="background:#10b981;"></span>Market</div>
+      <div class="poi-item"><span class="dot" style="background:#facc15;"></span>Referans</div>
+    </div>
+
+    <div id="info-card" class="info-card"></div>
+
+    <div class="manual-box">
+      <div class="manual-title">
+        <span>Manuel Bina Özellikleri</span>
+        <span id="manual-b-id" style="color:#facc15;">B-01</span>
+      </div>
+
+      <div class="age-control">
+        <div class="age-top">
+          <label for="inp-age-slider">Bina Yaşı</label>
+          <div class="age-input-wrap">
+            <input id="inp-age-num" type="number" min="0" max="80" step="1" value="10" />
+            <span style="font-size:10.5px;color:#94a3b8;">yıl</span>
+          </div>
+        </div>
+        <input id="inp-age-slider" type="range" min="0" max="80" step="1" value="10" />
+      </div>
+
+      <div class="field-grid">
+        <div class="field full">
+          <label for="inp-facing">Ana Cephe Yönü (Güneşlenme)</label>
+          <select id="inp-facing">
+            <option value="south">Güney (Yüksek Güneşlenme)</option>
+            <option value="east_west">Doğu / Batı (Orta Güneşlenme)</option>
+            <option value="north">Kuzey (Düşük Güneşlenme)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="inp-heating">Isıtma Şekli</label>
+          <select id="inp-heating">
+            <option value="floor">Yerden Isıtma</option>
+            <option value="central">Merkezi Pay Ölçer</option>
+            <option value="combi">Kombi / Doğalgaz</option>
+            <option value="stove">Klima / Soba</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="inp-parking">Otopark Durumu</label>
+          <select id="inp-parking">
+            <option value="indoor">Kapalı Otopark</option>
+            <option value="outdoor">Açık Otopark</option>
+            <option value="none">Otopark Yok</option>
+          </select>
+        </div>
+
+        <label class="check-row">
+          <input id="inp-elevator" type="checkbox" />
+          <span>Asansör Var</span>
+        </label>
+
+        <label class="check-row">
+          <input id="inp-ramp" type="checkbox" />
+          <span>Engelli Rampası</span>
+        </label>
+      </div>
+      <button id="btn-reset-features" class="btn-reset" type="button">Varsayılan Özelliklere Dön</button>
+    </div>
+  </div>
+
+  <div class="help-bar">
+    Sol tık: Döndür · Sağ tık: Kaydır · Tekerlek: Yakınlaştır · Binaya/Kata tıkla: Güneşlenme, yaş ve donanım düzenle
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const FLOOR_H = 3.2;
+    const SCALE = 10;
+
+    const pois = [
+      { id: "POI-H1", type: "Hastane", name: "Bölge Eğitim Hastanesi", x: 52, z: 48, color: "#ef4444" },
+      { id: "POI-S1", type: "Okul", name: "Atatürk İlk/Ortaokulu", x: 4, z: 50, color: "#f97316" },
+      { id: "POI-M1", type: "Market", name: "Semt Marketi", x: 38, z: 32, color: "#10b981" },
+      { id: "POI-M2", type: "Market", name: "Sahil Market", x: 92, z: -26, color: "#10b981" },
+      { id: "POI-S2", type: "Okul", name: "Anadolu Lisesi", x: 126, z: 42, color: "#f97316" }
+    ];
+
+    const initialBuildings = [
+      { id: "B-01", name: "Referans Bina", x: 20, z: 18, w: 18, d: 18, floors: 8, age: 10, quality: 76, baseSeaView: 42, facing: "south", isRef: true, refPrice: 85000, refFloor: 4, heating: "central", parking: "outdoor", hasElevator: true, hasRamp: true },
+      { id: "B-02", name: "Yüksek & Deniz Cepheli", x: 64, z: -12, w: 22, d: 22, floors: 14, age: 3, quality: 92, baseSeaView: 95, facing: "south", isRef: false, heating: "floor", parking: "indoor", hasElevator: true, hasRamp: true },
+      { id: "B-03", name: "Eski & Düşük Katlı", x: 20, z: -8, w: 15, d: 15, floors: 4, age: 32, quality: 55, baseSeaView: 15, facing: "north", isRef: false, heating: "stove", parking: "none", hasElevator: false, hasRamp: false },
+      { id: "B-04", name: "Yeni Ama İç Kesimde", x: 98, z: 48, w: 22, d: 22, floors: 10, age: 2, quality: 88, baseSeaView: 5, facing: "south", isRef: false, heating: "floor", parking: "indoor", hasElevator: true, hasRamp: true },
+      { id: "B-05", name: "Cadde Kenarı", x: 50, z: -44, w: 18, d: 16, floors: 6, age: 18, quality: 62, baseSeaView: 55, facing: "east_west", isRef: false, heating: "combi", parking: "outdoor", hasElevator: true, hasRamp: false },
+      { id: "B-06", name: "Orta Segment", x: 124, z: 6, w: 18, d: 18, floors: 9, age: 12, quality: 74, baseSeaView: 48, facing: "east_west", isRef: false, heating: "combi", parking: "outdoor", hasElevator: true, hasRamp: true },
+      { id: "B-07", name: "Yüksek Katlı Ama Eski", x: 78, z: 22, w: 20, d: 20, floors: 12, age: 26, quality: 70, baseSeaView: 65, facing: "south", isRef: false, heating: "central", parking: "none", hasElevator: true, hasRamp: false }
+    ];
+
+    const buildings = JSON.parse(JSON.stringify(initialBuildings));
+
+    const FACING_LABELS = {
+      south: "Güney Cephe",
+      east_west: "Doğu / Batı Cephe",
+      north: "Kuzey Cephe"
+    };
+    const FACING_BASE_HOURS = {
+      south: 7.5,
+      east_west: 4.5,
+      north: 2.0
+    };
+
+    const HEATING_LABELS = {
+      floor: "Yerden Isıtma",
+      central: "Merkezi Pay Ölçer",
+      combi: "Kombi / Doğalgaz",
+      stove: "Klima / Soba"
+    };
+    const HEATING_SCORES = {
+      floor: 98,
+      central: 86,
+      combi: 76,
+      stove: 25
+    };
+
+    const PARKING_LABELS = {
+      indoor: "Kapalı Otopark",
+      outdoor: "Açık Otopark",
+      none: "Otopark Yok"
+    };
+    const PARKING_SCORES = {
+      indoor: 95,
+      outdoor: 65,
+      none: 20
+    };
+
+    const WEIGHTS = { physical: 0.32, seaView: 0.22, accessibility: 0.24, comfort: 0.22 };
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function distToNearestPOI(b, type) {
+      const candidates = pois.filter(p => p.type === type);
+      let minDist = Infinity;
+      for (const p of candidates) {
+        const d = Math.hypot((b.x - p.x) * SCALE, (b.z - p.z) * SCALE);
+        if (d < minDist) minDist = d;
+      }
+      return Math.round(minDist);
+    }
+
+    // Katın güneşlenme süresini (saat/gün) ön binaların gölge etkisine göre hesaplar
+    function computeSunExposure(b, floorNo) {
+      const floorElevM = floorNo * FLOOR_H;
+      const baseHours = FACING_BASE_HOURS[b.facing] ?? 4.5;
+
+      // Güney yönünde (+Z / -Z yönünde eğik güneş ışığı) ön binaların gölge kesintisi
+      let shadePenaltyHours = 0;
+      for (const other of buildings) {
+        if (other.id === b.id) continue;
+        const dx = Math.abs(other.x - b.x);
+        const dz = other.z - b.z;
+        const halfSpanX = (b.w + other.w) * 0.55;
+
+        // Ön tarafta kalan ve yatayda hizalı binalar
+        if (dx < halfSpanX && Math.abs(dz) > 4 && Math.abs(dz) < 55) {
+          const otherH = other.floors * FLOOR_H;
+          const dist = Math.abs(dz);
+          // Eğik güneş ışını (yaklaşık 35 derece yükseklik açısı)
+          const shadowHeightAtTarget = Math.max(0, otherH - dist * 0.65);
+          if (shadowHeightAtTarget > floorElevM) {
+            const blockRatio = clamp((shadowHeightAtTarget - floorElevM) / 18, 0, 1);
+            shadePenaltyHours += blockRatio * (b.facing === "south" ? 2.6 : 1.3);
+          }
+        }
+      }
+
+      // Kat yükseldikçe açık gökyüzü güneşlenme katkısı
+      const elevationBonus = (floorNo / Math.max(1, b.floors)) * 0.8;
+      const sunHours = +clamp(baseHours + elevationBonus - shadePenaltyHours, 0.5, 8.5).toFixed(1);
+      const sunScore = +clamp((sunHours / 8.0) * 100, 0, 100).toFixed(1);
+
+      return { sunHours, sunScore };
+    }
+
+    function computeFeatureScore(b, floorNo) {
+      const heatS = HEATING_SCORES[b.heating] ?? 76;
+      const parkS = PARKING_SCORES[b.parking] ?? 50;
+      const floorFactor = floorNo / Math.max(1, b.floors);
+      const elevatorS = b.hasElevator ? 95 : clamp(85 - floorFactor * 70, 15, 85);
+      const rampS = b.hasRamp ? 95 : 40;
+
+      return +(0.42 * heatS + 0.22 * parkS + 0.22 * elevatorS + 0.14 * rampS).toFixed(1);
+    }
+
+    function scoreFloor(b, floorNo) {
+      const floorRatio = floorNo / b.floors;
+      const floorElevM = floorNo * FLOOR_H;
+
+      const ageScore = +clamp(100 - b.age * 1.25, 0, 100).toFixed(1);
+      const featureScore = computeFeatureScore(b, floorNo);
+      const heatS = HEATING_SCORES[b.heating] ?? 76;
+      const { sunHours, sunScore } = computeSunExposure(b, floorNo);
+
+      const physical = clamp(0.30 * ageScore + 0.25 * clamp(b.quality, 0, 100) + 0.45 * featureScore, 0, 100);
+
+      const effectiveAngle = clamp(b.baseSeaView * (0.45 + 0.75 * floorRatio), 0, 130);
+      const angleScore = (effectiveAngle / 120) * 100;
+      const heightScore = clamp((floorElevM / 48) * 100, 0, 100);
+      const seaView = clamp(0.75 * angleScore + 0.25 * heightScore, 0, 100);
+
+      const dHospital = distToNearestPOI(b, "Hastane");
+      const dSchool = distToNearestPOI(b, "Okul");
+      const dMarket = distToNearestPOI(b, "Market");
+
+      const sHospital = clamp(100 * Math.exp(-dHospital / 1400), 0, 100);
+      const sSchool = clamp(100 * Math.exp(-dSchool / 1100), 0, 100);
+      const sMarket = clamp(100 * Math.exp(-dMarket / 800), 0, 100);
+      const accessibility = 0.45 * sHospital + 0.30 * sSchool + 0.25 * sMarket;
+
+      // Konfor: kat gürültü azalması + yaş + ısıtma + güneşlenme skoru
+      const noiseRelief = floorRatio * 18;
+      const heatComfortBonus = (heatS - 60) * 0.22;
+      const comfort = clamp(0.65 * (42 + noiseRelief - b.age * 0.3 + heatComfortBonus) + 0.35 * sunScore, 0, 100);
+
+      const total =
+        WEIGHTS.physical * physical +
+        WEIGHTS.seaView * seaView +
+        WEIGHTS.accessibility * accessibility +
+        WEIGHTS.comfort * comfort;
+
+      return {
+        floorNo,
+        floorElevM: +floorElevM.toFixed(1),
+        effectiveAngle: Math.round(effectiveAngle),
+        dHospital, dSchool, dMarket,
+        ageScore,
+        featureScore,
+        sunHours,
+        sunScore,
+        physical: +physical.toFixed(1),
+        seaView: +seaView.toFixed(1),
+        accessibility: +accessibility.toFixed(1),
+        comfort: +comfort.toFixed(1),
+        total: +total.toFixed(2)
+      };
+    }
+
+    function computeAllFloors(alpha) {
+      const refB = buildings.find(b => b.isRef);
+      const refScore = scoreFloor(refB, refB.refFloor).total;
+      const refPrice = refB.refPrice;
+
+      const floorRecords = [];
+      for (const b of buildings) {
+        for (let f = 1; f <= b.floors; f++) {
+          const s = scoreFloor(b, f);
+          const isRefFloor = b.isRef && f === b.refFloor;
+          const price = isRefFloor
+            ? refPrice
+            : Math.round(refPrice * Math.pow(s.total / refScore, alpha));
+          const diffPct = (((price - refPrice) / refPrice) * 100).toFixed(1);
+
+          floorRecords.push({
+            uid: `${b.id}-K${f}`,
+            buildingId: b.id,
+            buildingName: b.name,
+            isRefBuilding: b.isRef,
+            isRefFloor,
+            x: b.x, z: b.z, w: b.w, d: b.d,
+            totalFloors: b.floors,
+            age: b.age, quality: b.quality,
+            facing: b.facing,
+            heating: b.heating, parking: b.parking,
+            hasElevator: b.hasElevator, hasRamp: b.hasRamp,
+            scores: s, price, diffPct, refPrice
+          });
+        }
+      }
+      return { floorRecords };
+    }
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c1526');
+    scene.fog = new THREE.FogExp2('#0c1526', 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(8, 95, 145);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(66, 12, 8);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2.05;
+
+    scene.add(new THREE.HemisphereLight('#bae6fd', '#1e293b', 0.85));
+    const dirLight = new THREE.DirectionalLight('#fffbeb', 1.35);
+    dirLight.position.set(95, 145, 85);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -120;
+    dirLight.shadow.camera.right = 150;
+    dirLight.shadow.camera.top = 120;
+    dirLight.shadow.camera.bottom = -120;
+    scene.add(dirLight);
+
+    function buildEnvironment() {
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, 260),
+        new THREE.MeshStandardMaterial({ color: '#1b2b26', roughness: 0.92 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(66, 0, 22);
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const promenade = new THREE.Mesh(
+        new THREE.BoxGeometry(360, 0.35, 14),
+        new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.85 })
+      );
+      promenade.position.set(66, 0.17, -64);
+      promenade.receiveShadow = true;
+      scene.add(promenade);
+
+      const sea = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, 90),
+        new THREE.MeshStandardMaterial({ color: '#0369a1', roughness: 0.22, metalness: 0.35 })
+      );
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.set(66, 0.08, -115);
+      scene.add(sea);
+
+      function addRoad(x, z, w, d, horizontal = true) {
+        const road = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.16, d),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.88 })
+        );
+        road.position.set(x, 0.08, z);
+        road.receiveShadow = true;
+        scene.add(road);
+
+        const stripeMat = new THREE.MeshBasicMaterial({ color: '#e2e8f0' });
+        const count = Math.floor((horizontal ? w : d) / 8);
+        for (let i = -count / 2; i <= count / 2; i++) {
+          const dash = new THREE.Mesh(
+            new THREE.BoxGeometry(horizontal ? 3.5 : 0.3, 0.18, horizontal ? 0.3 : 3.5),
+            stripeMat
+          );
+          dash.position.set(horizontal ? x + i * 8 : x, 0.1, horizontal ? z : z + i * 8);
+          scene.add(dash);
+        }
+      }
+
+      addRoad(66, -54, 300, 8, true);
+      addRoad(66, 34, 300, 7, true);
+      addRoad(36, 12, 7, 170, false);
+      addRoad(108, 12, 7, 170, false);
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.9 });
+      const leafMats = [
+        new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.8 }),
+        new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.8 }),
+        new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.8 })
+      ];
+
+      function addTree(x, z, scale = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * scale, 0.5 * scale, 2.6 * scale, 8), trunkMat);
+        trunk.position.y = 1.3 * scale;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        const crown = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(2.1 * scale, 1),
+          leafMats[Math.floor(Math.abs(x + z)) % leafMats.length]
+        );
+        crown.position.y = 3.7 * scale;
+        crown.castShadow = true;
+        g.add(crown);
+
+        g.position.set(x, 0, z);
+        scene.add(g);
+      }
+
+      for (let x = -20; x <= 155; x += 14) {
+        addTree(x, -61, 1.05);
+      }
+      const treeCoords = [
+        [-4, 15], [-4, 30], [30, 5], [30, 44], [44, 5], [44, 24],
+        [72, 42], [90, 4], [116, -18], [116, 26], [140, 22], [140, -10]
+      ];
+      treeCoords.forEach(([tx, tz], i) => addTree(tx, tz, 0.9 + (i % 3) * 0.15));
+    }
+
+    function makeLabelSprite(text, bgColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sprite.scale.set(14, 3.5, 1);
+      return sprite;
+    }
+
+    function buildRealisticPOIs() {
+      pois.forEach(poi => {
+        const group = new THREE.Group();
+        group.position.set(poi.x, 0, poi.z);
+
+        if (poi.type === "Hastane") {
+          const main = new THREE.Mesh(new THREE.BoxGeometry(18, 12, 13), new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.45 }));
+          main.position.y = 6;
+          main.castShadow = true;
+          main.receiveShadow = true;
+          group.add(main);
+
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(8, 6, 9), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
+          wing.position.set(-12, 3, 1);
+          wing.castShadow = true;
+          group.add(wing);
+
+          const crossMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#991b1b', emissiveIntensity: 0.4 });
+          const vBar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.2, 0.5), crossMat);
+          vBar.position.set(0, 8.2, 6.7);
+          const hBar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.3, 0.5), crossMat);
+          hBar.position.set(0, 8.2, 6.7);
+          group.add(vBar, hBar);
+
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 0.3, 24), new THREE.MeshStandardMaterial({ color: '#334155' }));
+          pad.position.set(3, 12.15, 0);
+          group.add(pad);
+
+          const winMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.15, metalness: 0.6 });
+          for (let row = 0; row < 3; row++) {
+            for (let col = -2; col <= 2; col++) {
+              if (col === 0 && row === 2) continue;
+              const win = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.2), winMat);
+              win.position.set(col * 3.2, 2.5 + row * 3, 6.55);
+              group.add(win);
+            }
+          }
+          const label = makeLabelSprite("HASTANE", "#dc2626");
+          label.position.set(0, 17, 0);
+          group.add(label);
+
+        } else if (poi.type === "Okul") {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(17, 8, 11), new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.65 }));
+          body.position.y = 4;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          group.add(body);
+
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(12.5, 3.8, 4), new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.75 }));
+          roof.rotation.y = Math.PI / 4;
+          roof.position.y = 9.9;
+          roof.castShadow = true;
+          group.add(roof);
+
+          const winMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.2 });
+          for (let row = 0; row < 2; row++) {
+            for (let col = -2; col <= 2; col++) {
+              const win = new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 0.2), winMat);
+              win.position.set(col * 3, 2.4 + row * 3.1, 5.55);
+              group.add(win);
+            }
+          }
+
+          const court = new THREE.Mesh(new THREE.BoxGeometry(13, 0.15, 7.5), new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.8 }));
+          court.position.set(0, 0.1, -10.5);
+          court.receiveShadow = true;
+          group.add(court);
+
+          const courtLine = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.18, 6.7), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true }));
+          courtLine.position.set(0, 0.12, -10.5);
+          group.add(courtLine);
+
+          const label = makeLabelSprite("OKUL", "#ea580c");
+          label.position.set(0, 14.5, 0);
+          group.add(label);
+
+        } else if (poi.type === "Market") {
+          const shop = new THREE.Mesh(new THREE.BoxGeometry(12, 4.8, 9), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
+          shop.position.y = 2.4;
+          shop.castShadow = true;
+          shop.receiveShadow = true;
+          group.add(shop);
+
+          const awning = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.7, 2.2), new THREE.MeshStandardMaterial({ color: '#059669', roughness: 0.5 }));
+          awning.position.set(0, 3.6, 5.2);
+          group.add(awning);
+
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(10.2, 2.4, 0.2), new THREE.MeshStandardMaterial({ color: '#7dd3fc', roughness: 0.1, metalness: 0.7 }));
+          glass.position.set(0, 1.6, 4.55);
+          group.add(glass);
+
+          const label = makeLabelSprite("MARKET", "#059669");
+          label.position.set(0, 8.5, 0);
+          group.add(label);
+        }
+
+        scene.add(group);
+      });
+    }
+
+    function priceToColor(price, minP, maxP) {
+      const t = clamp((price - minP) / Math.max(1, maxP - minP), 0, 1);
+      const c1 = new THREE.Color('#ef4444');
+      const c2 = new THREE.Color('#f59e0b');
+      const c3 = new THREE.Color('#22c55e');
+      return t < 0.5 ? c1.clone().lerp(c2, t * 2) : c2.clone().lerp(c3, (t - 0.5) * 2);
+    }
+
+    const dynamicObjects = [];
+    let selectedUid = "B-01-K4";
+
+    const windowMatNormal = new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.18, roughness: 0.15, metalness: 0.8 });
+    const windowMatWarm = new THREE.MeshStandardMaterial({ color: '#1e293b', emissive: '#fde047', emissiveIntensity: 0.28, roughness: 0.15, metalness: 0.75 });
+    const slabTrimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.7 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.85 });
+
+    function addFloorWindows(parentMesh, w, slabH, d, floorNo) {
+      const winH = slabH * 0.48;
+      const winW = 1.65;
+      const colsX = Math.max(2, Math.floor((w - 3) / 3.4));
+      const colsZ = Math.max(2, Math.floor((d - 3) / 3.4));
+
+      for (let i = 0; i < colsX; i++) {
+        const offsetX = -((colsX - 1) * 3.4) / 2 + i * 3.4;
+        const mat = (floorNo + i) % 3 === 0 ? windowMatWarm : windowMatNormal;
+
+        const wFront = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.14), mat);
+        wFront.position.set(offsetX, 0.08, d / 2 + 0.05);
+        parentMesh.add(wFront);
+
+        const wBack = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.14), mat);
+        wBack.position.set(offsetX, 0.08, -d / 2 - 0.05);
+        parentMesh.add(wBack);
+      }
+
+      for (let j = 0; j < colsZ; j++) {
+        const offsetZ = -((colsZ - 1) * 3.4) / 2 + j * 3.4;
+        const mat = (floorNo + j) % 4 === 0 ? windowMatWarm : windowMatNormal;
+
+        const wRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, winH, winW), mat);
+        wRight.position.set(w / 2 + 0.05, 0.08, offsetZ);
+        parentMesh.add(wRight);
+
+        const wLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, winH, winW), mat);
+        wLeft.position.set(-w / 2 - 0.05, 0.08, offsetZ);
+        parentMesh.add(wLeft);
+      }
+    }
+
+    function addBuildingHardware3D(b) {
+      const g = new THREE.Group();
+      g.position.set(b.x, 0, b.z);
+
+      if (b.hasRamp) {
+        const ramp = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.55, 4.5),
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.5 })
+        );
+        ramp.position.set(-3.2, 0.25, b.d / 2 + 2.1);
+        ramp.rotation.x = 0.12;
+        ramp.castShadow = true;
+        g.add(ramp);
+      }
+
+      if (b.parking === "outdoor") {
+        const lot = new THREE.Mesh(
+          new THREE.BoxGeometry(9.5, 0.14, 5.5),
+          new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.85 })
+        );
+        lot.position.set(b.w / 2 + 5.6, 0.08, 0);
+        lot.receiveShadow = true;
+        g.add(lot);
+
+        const carMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 });
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 3.8), carMat);
+        c1.position.set(b.w / 2 + 5.6, 0.65, -1.2);
+        c1.castShadow = true;
+        const c2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 3.8), new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.3 }));
+        c2.position.set(b.w / 2 + 5.6, 0.65, 1.4);
+        c2.castShadow = true;
+        g.add(c1, c2);
+      } else if (b.parking === "indoor") {
+        const garageGate = new THREE.Mesh(
+          new THREE.BoxGeometry(5.2, 2.5, 0.4),
+          new THREE.MeshStandardMaterial({ color: '#0284c7', metalness: 0.4, roughness: 0.4 })
+        );
+        garageGate.position.set(3.5, 1.25, b.d / 2 + 0.15);
+        g.add(garageGate);
+      }
+
+      scene.add(g);
+      dynamicObjects.push(g);
+    }
+
+    function renderScene() {
+      dynamicObjects.forEach(obj => scene.remove(obj));
+      dynamicObjects.length = 0;
+
+      const alpha = parseFloat(document.getElementById('alpha-slider').value);
+      const { floorRecords } = computeAllFloors(alpha);
+
+      const prices = floorRecords.map(r => r.price);
+      const minP = Math.min(...prices);
+      const maxP = Math.max(...prices);
+
+      const trimH = 0.28;
+      const slabH = FLOOR_H - trimH;
+
+      floorRecords.forEach(rec => {
+        const isSelected = rec.uid === selectedUid;
+        const geom = new THREE.BoxGeometry(rec.w, slabH, rec.d);
+        const mat = new THREE.MeshStandardMaterial({
+          color: priceToColor(rec.price, minP, maxP),
+          roughness: 0.48,
+          metalness: 0.08,
+          emissive: isSelected ? '#38bdf8' : (rec.isRefFloor ? '#eab308' : '#000000'),
+          emissiveIntensity: isSelected ? 0.38 : (rec.isRefFloor ? 0.25 : 0)
+        });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        const yCenter = (rec.scores.floorNo - 1) * FLOOR_H + slabH / 2 + 0.1;
+        mesh.position.set(rec.x, yCenter, rec.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = rec;
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(rec.w + 0.55, trimH, rec.d + 0.55), slabTrimMat);
+        trim.position.set(rec.x, yCenter + slabH / 2 + trimH / 2, rec.z);
+        trim.castShadow = true;
+
+        addFloorWindows(mesh, rec.w, slabH, rec.d, rec.scores.floorNo);
+
+        if (rec.scores.floorNo === 1) {
+          const door = new THREE.Mesh(
+            new THREE.BoxGeometry(2.8, 2.2, 0.35),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.5, roughness: 0.3 })
+          );
+          door.position.set(0, -slabH / 2 + 1.1, rec.d / 2 + 0.12);
+          mesh.add(door);
+        }
+
+        scene.add(mesh);
+        scene.add(trim);
+        dynamicObjects.push(mesh, trim);
+      });
+
+      buildings.forEach(b => {
+        addBuildingHardware3D(b);
+
+        const roofY = b.floors * FLOOR_H + 0.1;
+        const roofGroup = new THREE.Group();
+        roofGroup.position.set(b.x, roofY, b.z);
+
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(b.w - 0.6, 0.25, b.d - 0.6), roofMat);
+        deck.position.y = 0.12;
+        roofGroup.add(deck);
+
+        const pH = 0.85, pT = 0.35;
+        const northWall = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.5, pH, pT), slabTrimMat);
+        northWall.position.set(0, pH / 2, -b.d / 2);
+        const southWall = northWall.clone();
+        southWall.position.z = b.d / 2;
+        const westWall = new THREE.Mesh(new THREE.BoxGeometry(pT, pH, b.d + 0.5), slabTrimMat);
+        westWall.position.set(-b.w / 2, pH / 2, 0);
+        const eastWall = westWall.clone();
+        eastWall.position.x = b.w / 2;
+        roofGroup.add(northWall, southWall, westWall, eastWall);
+
+        if (b.hasElevator) {
+          const elevatorBox = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.26, 2.4, b.d * 0.26), slabTrimMat);
+          elevatorBox.position.set(-b.w * 0.18, 1.2, -b.d * 0.18);
+          elevatorBox.castShadow = true;
+          roofGroup.add(elevatorBox);
+        }
+
+        if (b.isRef) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.65, 12, 32), new THREE.MeshBasicMaterial({ color: '#facc15' }));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(0, 5.2, 0);
+          roofGroup.add(ring);
+
+          const refLabel = makeLabelSprite("REFERANS BİNA", "#ca8a04");
+          refLabel.position.set(0, 8.8, 0);
+          roofGroup.add(refLabel);
+        }
+
+        scene.add(roofGroup);
+        dynamicObjects.push(roofGroup);
+      });
+
+      const active = floorRecords.find(r => r.uid === selectedUid) || floorRecords[0];
+      syncManualForm(active.buildingId);
+      updateInfoCard(active);
+    }
+
+    function syncManualForm(buildingId) {
+      const b = buildings.find(item => item.id === buildingId);
+      if (!b) return;
+      document.getElementById('manual-b-id').textContent = b.id;
+      document.getElementById('inp-age-slider').value = b.age;
+      document.getElementById('inp-age-num').value = b.age;
+      document.getElementById('inp-facing').value = b.facing;
+      document.getElementById('inp-heating').value = b.heating;
+      document.getElementById('inp-parking').value = b.parking;
+      document.getElementById('inp-elevator').checked = b.hasElevator;
+      document.getElementById('inp-ramp').checked = b.hasRamp;
+    }
+
+    function updateInfoCard(rec) {
+      const sign = rec.diffPct > 0 ? `+${rec.diffPct}%` : `${rec.diffPct}%`;
+      const s = rec.scores;
+      document.getElementById('info-card').innerHTML = `
+        <div class="info-header">
+          <strong>${rec.buildingId} · ${rec.scores.floorNo}/${rec.totalFloors}. Kat</strong>
+          <span class="badge ${rec.isRefFloor ? 'ref' : ''}">${rec.isRefFloor ? 'REFERANS KAT' : rec.buildingName}</span>
+        </div>
+        <div class="price-big">${rec.price.toLocaleString('tr-TR')} TL / m² <span style="font-size:12px;font-weight:600;color:#94a3b8;">(${sign})</span></div>
+        <div class="metric"><span>Kat Puanı</span><strong>${s.total} / 100</strong></div>
+        <div class="metric"><span>Güneşlenme</span><strong>${s.sunHours} sa/gün (Skor: ${s.sunScore})</strong></div>
+        <div class="metric"><span>Cephe / Bina Yaşı</span><strong>${FACING_LABELS[rec.facing]} · ${rec.age} yıl</strong></div>
+        <div class="metric"><span>Fiziksel / Donanım</span><strong>${s.physical} (Donanım: ${s.featureScore})</strong></div>
+        <div class="metric"><span>Isıtma / Otopark</span><strong>${HEATING_LABELS[rec.heating]} · ${PARKING_LABELS[rec.parking]}</strong></div>
+        <div class="metric"><span>Asansör / Rampa</span><strong>${rec.hasElevator ? "Var" : "Yok"} · ${rec.hasRamp ? "Var" : "Yok"}</strong></div>
+        <div class="metric"><span>Manzara Skoru (${s.effectiveAngle}°)</span><strong>${s.seaView}</strong></div>
+        <div class="metric"><span>Donatı Erişimi</span><strong>${s.accessibility}</strong></div>
+        <div class="metric"><span>Hastane / Okul / Market</span><strong>${s.dHospital}m · ${s.dSchool}m · ${s.dMarket}m</strong></div>
+        <div class="metric"><span>Konfor Skoru</span><strong>${s.comfort}</strong></div>
+      `;
+    }
+
+    function getActiveBuilding() {
+      const parts = selectedUid.split('-');
+      const bId = `${parts[0]}-${parts[1]}`;
+      return buildings.find(b => b.id === bId) || buildings[0];
+    }
+
+    function updateBuildingAge(newAge) {
+      const clampedAge = Math.round(clamp(Number(newAge) || 0, 0, 80));
+      getActiveBuilding().age = clampedAge;
+      renderScene();
+    }
+
+    document.getElementById('inp-age-slider').addEventListener('input', (e) => {
+      updateBuildingAge(e.target.value);
+    });
+    document.getElementById('inp-age-num').addEventListener('change', (e) => {
+      updateBuildingAge(e.target.value);
+    });
+    document.getElementById('inp-facing').addEventListener('change', (e) => {
+      getActiveBuilding().facing = e.target.value;
+      renderScene();
+    });
+    document.getElementById('inp-heating').addEventListener('change', (e) => {
+      getActiveBuilding().heating = e.target.value;
+      renderScene();
+    });
+    document.getElementById('inp-parking').addEventListener('change', (e) => {
+      getActiveBuilding().parking = e.target.value;
+      renderScene();
+    });
+    document.getElementById('inp-elevator').addEventListener('change', (e) => {
+      getActiveBuilding().hasElevator = e.target.checked;
+      renderScene();
+    });
+    document.getElementById('inp-ramp').addEventListener('change', (e) => {
+      getActiveBuilding().hasRamp = e.target.checked;
+      renderScene();
+    });
+
+    document.getElementById('btn-reset-features').addEventListener('click', () => {
+      const b = getActiveBuilding();
+      const orig = initialBuildings.find(item => item.id === b.id);
+      if (orig) {
+        b.age = orig.age;
+        b.facing = orig.facing;
+        b.heating = orig.heating;
+        b.parking = orig.parking;
+        b.hasElevator = orig.hasElevator;
+        b.hasRamp = orig.hasRamp;
+        renderScene();
+      }
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const clickable = dynamicObjects.filter(o => o.userData && o.userData.uid);
+      const hits = raycaster.intersectObjects(clickable, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && (!obj.userData || !obj.userData.uid)) {
+          obj = obj.parent;
+        }
+        if (obj && obj.userData.uid) {
+          selectedUid = obj.userData.uid;
+          renderScene();
+        }
+      }
+    });
+
+    document.getElementById('alpha-slider').addEventListener('input', (e) => {
+      document.getElementById('alpha-val').textContent = parseFloat(e.target.value).toFixed(2);
+      renderScene();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    buildEnvironment();
+    buildRealisticPOIs();
+    renderScene();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
