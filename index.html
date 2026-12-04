@@ -2,692 +2,1181 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>OptiRoute Pro - Enterprise Rota ve Lojistik Yönetim Platformu</title>
-    <!-- Leaflet CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiRoute Pro - Kurye Operasyon & SaaS Platformu</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f9; display: flex; flex-direction: column; gap: 15px; }
-        h2 { color: #333; margin: 0 0 5px 0; }
-        .developer-tag { font-size: 14px; color: #555; font-weight: bold; margin-bottom: 5px; letter-spacing: 0.5px; }
-        
-        /* Sektör Seçim Ekranı Overlay */
-        #sector-modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999;
-        }
-        .modal-content {
-            background: white; padding: 30px; border-radius: 12px; width: 480px; text-align: center;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 12px;
-        }
-        .modal-content h3 { margin-top: 0; color: #2c3e50; }
-        .sector-btn {
-            color: white; border: none; padding: 12px; font-size: 15px;
-            border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; text-align: left;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .sector-btn:hover { transform: translateY(-2px); opacity: 0.9; }
-        .sector-btn.gunluk { background: #6c757d; }
-        .sector-btn.kurye { background: #28a745; }
-        .sector-btn.kargo { background: #ffc107; color: #333; }
-        .sector-btn.otobus { background: #17a2b8; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 18px; background: #eef2f6; color: #1e293b; display: flex; flex-direction: column; gap: 14px; }
 
-        /* Üst Bilgi Çubuğu */
-        .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .active-sector-badge { background: #2c3e50; color: white; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; }
-        .change-sector-link { color: #007bff; cursor: pointer; font-size: 13px; font-weight: bold; text-decoration: underline; }
+        /* Üst SaaS Bar */
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            background: #0f172a; color: #f8fafc; padding: 14px 20px; border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+        .brand-title { margin: 0; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .brand-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+        .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .badge-live { background: #16a34a; color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+        .view-switch { display: flex; background: #1e293b; padding: 3px; border-radius: 7px; border: 1px solid #334155; }
+        .view-btn {
+            background: transparent; color: #cbd5e1; border: none; padding: 6px 12px; border-radius: 5px;
+            font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .view-btn.active { background: #2563eb; color: white; }
 
-        .main-container { display: flex; gap: 20px; flex-wrap: wrap; }
-        #map { height: 650px; flex: 2; min-width: 400px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        
-        .sidebar { flex: 1; min-width: 380px; display: flex; flex-direction: column; gap: 15px; }
-        .panel { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        
-        #controls { display: flex; flex-direction: column; gap: 10px; }
-        .control-row { display: flex; gap: 10px; align-items: center; position: relative; }
-        
-        select, input[type="text"], input[type="number"] { padding: 8px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
-        button { background: #28a745; color: white; border: none; padding: 10px 15px; font-size: 15px; border-radius: 5px; cursor: pointer; flex: 1; font-weight: bold; }
-        button:hover { background: #218838; }
-        button.danger { background: #dc3545; }
-        button.danger:hover { background: #c0392b; }
-        button.secondary { background: #007bff; }
-        button.secondary:hover { background: #0056b3; }
-        button.warning { background: #ffc107; color: #333; }
-        button.warning:hover { background: #e0a800; }
+        /* KPI Özet Şeridi */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .kpi-card {
+            background: white; padding: 12px 15px; border-radius: 9px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); border-left: 4px solid #2563eb;
+        }
+        .kpi-card.green { border-left-color: #16a34a; }
+        .kpi-card.amber { border-left-color: #d97706; }
+        .kpi-card.purple { border-left-color: #7c3aed; }
+        .kpi-label { font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+        .kpi-value { font-size: 19px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+        .kpi-note { font-size: 11px; color: #475569; margin-top: 2px; }
 
-        /* Otomatik Tamamlama Tahmin Kutusu */
+        /* Ana Yerleşim */
+        .main-container { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+        #map { height: 680px; flex: 2.1; min-width: 390px; border-radius: 10px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); }
+        .sidebar { flex: 1.25; min-width: 370px; display: flex; flex-direction: column; gap: 14px; }
+
+        .panel { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); }
+        .panel-title { font-size: 14px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0; display: flex; justify-content: space-between; align-items: center; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .form-group { display: flex; flex-direction: column; gap: 3px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 11px; font-weight: 700; color: #475569; }
+        input, select { padding: 7px 9px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; background: #fff; }
+
+        button {
+            border: none; padding: 9px 12px; font-size: 13px; border-radius: 6px;
+            cursor: pointer; font-weight: 700; transition: 0.15s;
+        }
+        button:hover { filter: brightness(0.95); }
+        .btn-primary { background: #16a34a; color: white; }
+        .btn-blue { background: #2563eb; color: white; }
+        .btn-purple { background: #7c3aed; color: white; }
+        .btn-cyan { background: #0891b2; color: white; }
+        .btn-amber { background: #f59e0b; color: #0f172a; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-dark { background: #334155; color: white; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-row > button { flex: 1; min-width: 110px; }
+
+        /* Autocomplete */
+        .search-wrap { position: relative; }
         #suggestions-box {
-            position: absolute; top: 42px; left: 0; right: 0; background: white; border: 1px solid #ccc;
-            border-radius: 4px; max-height: 160px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            display: none;
+            position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #cbd5e1;
+            border-radius: 6px; max-height: 165px; overflow-y: auto; z-index: 1200;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12); display: none;
         }
-        .suggestion-item { padding: 8px 10px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #eee; color: #333; text-align: left; }
-        .suggestion-item:hover { background: #f1f1f1; }
+        .suggestion-item { padding: 8px 10px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+        .suggestion-item:hover { background: #f8fafc; }
 
-        /* Sürükle-Bırak Rota Listesi & Navigasyon Butonları */
-        #results { max-height: 280px; overflow-y: auto; font-size: 13px; line-height: 1.4; }
+        /* Kurye & Sipariş Listeleri */
+        .courier-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+        .courier-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 12px; background: #f8fafc;
+        }
+        .status-pill { padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 800; }
+        .status-idle { background: #dcfce7; color: #166534; }
+        .status-busy { background: #fef3c7; color: #92400e; }
+
+        .vip-tag {
+            display: inline-block; background: #fef08a; color: #854d0e; border: 1px solid #facc15;
+            font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+        }
+        .normal-tag {
+            display: inline-block; background: #e2e8f0; color: #334155;
+            font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+        }
+
+        #results { max-height: 340px; overflow-y: auto; font-size: 12.5px; line-height: 1.45; }
         .draggable-stop {
-            background: #fff; border: 1px solid #ddd; padding: 8px 10px; margin: 4px 0; border-radius: 6px;
-            display: flex; justify-content: space-between; align-items: center; cursor: grab; transition: background 0.2s;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background: #fff; border: 1px solid #cbd5e1; padding: 8px 10px; margin: 5px 0; border-radius: 7px;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: grab;
         }
-        .draggable-stop:active { cursor: grabbing; background: #eef2f7; }
-        .stop-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; width: 100%; }
-        .nav-btn {
-            background: #007bff; color: white; padding: 4px 8px; font-size: 11px; text-decoration: none;
-            border-radius: 4px; text-align: center; font-weight: bold; display: inline-block; margin-left: 5px;
+        .draggable-stop.delivered { background: #f0fdf4; border-color: #86efac; opacity: 0.85; }
+        .stop-meta { font-size: 11px; color: #475569; margin-top: 2px; }
+        .nav-link {
+            background: #2563eb; color: white; padding: 4px 8px; font-size: 11px; text-decoration: none;
+            border-radius: 5px; font-weight: 700; white-space: nowrap;
         }
-        .nav-btn:hover { background: #0056b3; }
+        .check-btn { background: #16a34a; color: white; padding: 4px 8px; font-size: 11px; border-radius: 5px; }
         .global-nav-btn {
-            background: #28a745; color: white; padding: 8px 12px; font-size: 13px; text-decoration: none;
-            border-radius: 5px; text-align: center; font-weight: bold; display: block; margin-top: 10px;
+            background: #16a34a; color: white; padding: 9px 12px; font-size: 13px; text-decoration: none;
+            border-radius: 6px; text-align: center; font-weight: 700; display: block; margin-top: 10px;
         }
-        .global-nav-btn:hover { background: #218838; }
-        .savings-box { background: #e8f5e9; border-left: 4px solid #28a745; padding: 8px; margin-top: 10px; font-size: 12px; color: #2e7d32; border-radius: 4px; }
+        .savings-box {
+            background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a;
+            padding: 10px; margin-top: 10px; font-size: 12px; color: #14532d; border-radius: 6px;
+        }
+        .api-log {
+            background: #0f172a; color: #a7f3d0; font-family: monospace; font-size: 11px;
+            padding: 8px; border-radius: 6px; max-height: 85px; overflow-y: auto; margin-top: 6px;
+        }
 
-        /* Özel Pin Stili */
+        /* Pin Stili */
         .custom-pin {
-            background: white; border: 2px solid #007bff; padding: 6px 10px; font-weight: bold;
-            border-radius: 6px; box-shadow: 0 3px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 8px;
+            background: white; border: 2px solid #2563eb; padding: 5px 9px; font-weight: 700;
+            border-radius: 7px; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25); display: flex; align-items: center; gap: 7px;
             white-space: nowrap; transform: translate(-50%, -100%);
         }
-        .pin-label { cursor: pointer; color: #007bff; font-size: 13px; }
-        .pin-label:hover { text-decoration: underline; }
+        .custom-pin.depot-pin { border-color: #dc2626; background: #fff5f5; }
+        .custom-pin.vip-pin { border-color: #eab308; background: #fefce8; }
+        .pin-label { cursor: pointer; color: #0f172a; font-size: 12px; }
         .delete-btn {
-            background: #e74c3c; color: white; border: none; border-radius: 50%;
-            width: 24px; height: 24px; font-size: 14px; font-weight: bold;
-            line-height: 23px; text-align: center; cursor: pointer; padding: 0;
-            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+            background: #ef4444; color: white; border: none; border-radius: 50%;
+            width: 20px; height: 20px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0;
+            display: inline-flex; align-items: center; justify-content: center;
         }
-        .delete-btn:hover { background: #c0392b; transform: scale(1.1); }
+
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
-    <!-- MOD / SEKTÖR SEÇİM MODALI -->
-    <div id="sector-modal">
-        <div class="modal-content">
-            <h3>OptiRoute Pro - Mod Seçimi</h3>
-            <p style="font-size: 13px; color: #666;">Zaman Pencereli Akıllı Rota ve Tasarruf Analizini aktif edin.</p>
-            
-            <button class="sector-btn gunluk" onclick="selectSector('gunluk')">
-                <span>🚶‍♂️ Günlük Kullanım (Akıllı Optimizasyon)</span> <span>➔</span>
-            </button>
-            <button class="sector-btn kurye" onclick="selectSector('kurye')">
-                <span>🏍️ Kurye / Zaman Pencereli Tasarruf Modu</span> <span>➔</span>
-            </button>
-            <button class="sector-btn kargo" onclick="selectSector('kargo')">
-                <span>📦 Kargo Filosu (Ağırlık & Hub Depo)</span> <span>➔</span>
-            </button>
-            <button class="sector-btn otobus" onclick="selectSector('otobus')">
-                <span>🚌 Şehirlerarası Otobüs (Sabit Hat)</span> <span>➔</span>
-            </button>
+    <!-- ÜST BAR -->
+    <div class="top-bar">
+        <div>
+            <h1 class="brand-title">🏍️ OptiRoute Pro <span style="font-size:12px; background:#1e293b; padding:3px 8px; border-radius:5px; color:#38bdf8;">Kurye SaaS v2.1</span></h1>
+            <div class="brand-sub">Geliştirici: ABDULSAMET İNAN • Dinamik Trafik & VIP Öncelikli Kurye Platformu</div>
+        </div>
+        <div class="top-actions">
+            <span class="badge-live" id="backend-status">● API & DB Aktif</span>
+            <div class="view-switch">
+                <button class="view-btn active" id="tab-operator" onclick="switchRoleView('operator')">🖥️ Operatör Paneli</button>
+                <button class="view-btn" id="tab-courier" onclick="switchRoleView('courier')">📱 Kurye Saha Ekranı</button>
+            </div>
         </div>
     </div>
 
-    <!-- Üst Başlık ve Mod Göstergesi -->
-    <div class="top-bar">
-        <div>
-            <h2>OptiRoute Pro - Enterprise Rota Platformu</h2>
-            <div class="developer-tag">Geliştirici: ABDULSAMET İNAN</div>
+    <!-- KPI METRİKLERİ -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Aktif Sipariş / Durak</div>
+            <div class="kpi-value" id="kpi-stops">0</div>
+            <div class="kpi-note" id="kpi-packages">Toplam Paket: 0</div>
         </div>
-        <div>
-            <span class="active-sector-badge" id="current-sector-badge">Mod: Seçilmedi</span>
-            <span class="change-sector-link" onclick="openSectorModal()">[Modu Değiştir]</span>
+        <div class="kpi-card green">
+            <div class="kpi-label">Optimize Rota Mesafesi</div>
+            <div class="kpi-value" id="kpi-distance">0.00 km</div>
+            <div class="kpi-note" id="kpi-duration">Trafikli Süre: 0 dk</div>
+        </div>
+        <div class="kpi-card amber">
+            <div class="kpi-label">Tahmini Maliyet Kazancı</div>
+            <div class="kpi-value" id="kpi-savings-tl">0.00 TL</div>
+            <div class="kpi-note" id="kpi-savings-km">0.00 km (%0.0) tasarruf</div>
+        </div>
+        <div class="kpi-card purple">
+            <div class="kpi-label">CO₂ Azalımı & Filo</div>
+            <div class="kpi-value" id="kpi-co2">0.00 kg</div>
+            <div class="kpi-note" id="kpi-couriers">Görevde Kurye: 0/3</div>
         </div>
     </div>
 
     <div class="main-container">
-        <!-- Harita -->
         <div id="map"></div>
 
-        <!-- Kontroller ve Paneller -->
         <div class="sidebar">
-            <div class="panel" id="controls">
-                <div id="sector-specific-controls" style="margin-bottom: 5px; font-size: 12px; background: #eef2f7; padding: 8px; border-radius: 4px; color: #333;">
-                    <!-- Dinamik kısıt bilgisi -->
-                </div>
+            <!-- OPERATÖR GÖRÜNÜMÜ -->
+            <div id="operator-panel-group" style="display:flex; flex-direction:column; gap:14px;">
 
-                <!-- Filo Parametreleri -->
-                <div id="fleet-params" class="control-row" style="display:none; flex-direction: column; align-items: stretch; gap: 5px; background: #fff; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                    <div style="display: flex; gap: 10px;">
-                        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
-                            <label for="vehicle-count" style="font-size: 11px; font-weight: bold; color: #555;">Kurye Sayısı:</label>
-                            <input type="number" id="vehicle-count" value="2" min="1" max="10">
+                <!-- Şube, Trafik & Maliyet Parametreleri -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>🏢 Şube, Anlık Trafik & Yakıt Ayarı</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group full">
+                            <label>Çıkış Şubesi (Restoran / Merkez)</label>
+                            <select id="branch-select" onchange="applyBranchPreset()">
+                                <option value="kadikoy">Kadıköy Merkez Şube (40.9901, 29.0250)</option>
+                                <option value="besiktas">Beşiktaş Şube (41.0422, 29.0065)</option>
+                                <option value="sanliurfa">Şanlıurfa Karaköprü Şube (37.2150, 38.8020)</option>
+                                <option value="custom">Haritadan Seçilen / Mevcut 1. Nokta</option>
+                            </select>
                         </div>
-                        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
-                            <label for="max-capacity" id="capacity-label" style="font-size: 11px; font-weight: bold; color: #555;">Max Paket:</label>
-                            <input type="number" id="max-capacity" value="50" min="5" max="500">
+                        <div class="form-group full">
+                            <label>Anlık Trafik Yoğunluğu (Teslimat Süresini Etkiler)</label>
+                            <select id="traffic-select" onchange="handleTrafficOrCostChange()">
+                                <option value="low">🟢 Akıcı Trafik (Süre Çarpanı: 1.0x)</option>
+                                <option value="medium" selected>🟡 Orta Trafik (Süre Çarpanı: 1.3x)</option>
+                                <option value="high">🔴 Yoğun Trafik (Süre Çarpanı: 1.65x)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Yakıt Tüketimi (lt / 100 km)</label>
+                            <input type="number" id="fuel-consumption" value="3.8" step="0.1" min="0.5" onchange="handleTrafficOrCostChange()">
+                        </div>
+                        <div class="form-group">
+                            <label>Yakıt Fiyatı (TL / lt)</label>
+                            <input type="number" id="fuel-price" value="44.5" step="0.5" min="1" onchange="handleTrafficOrCostChange()">
                         </div>
                     </div>
                 </div>
 
-                <!-- SİPARİŞ EKLEME PANELİ -->
-                <div style="background: #eef2f7; padding: 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; position: relative;">
-                    <label style="font-size: 12px; font-weight: bold; color: #2c3e50;">📍 Sipariş Aktarım Kanalları:</label>
-                    
-                    <button id="api-sim-btn" class="secondary" onclick="simulateExternalAPIOrder()" style="background: #6f42c1; padding: 8px; font-size: 13px; display: none;">📥 Dış Sistemden Gelen Siparişi Simüle Et (API)</button>
-                    <button class="secondary" onclick="addCurrentGPSLocation()" style="background: #17a2b8; padding: 8px; font-size: 13px;">📍 Mevcut Konumumu (GPS) Ekle</button>
-                    
-                    <div style="display: flex; gap: 5px; position: relative; margin-top: 4px;">
-                        <input type="text" id="order-address" placeholder="Adres yaz (örn: Kadıköy)..." oninput="handleAutocomplete(this.value)" autocomplete="off" style="padding: 6px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; flex: 1;">
-                        <button class="secondary" onclick="addOrderFromPanel()" style="padding: 6px 12px; font-size: 13px; flex: 0;">Ekle</button>
-                        <div id="suggestions-box"></div>
+                <!-- Sipariş Aktarım & Manuel Giriş -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>📥 Sipariş Girişi (Trafik + VIP/Normal Süre)</span>
                     </div>
+                    <div class="btn-row" style="margin-bottom:8px;">
+                        <button class="btn-purple" onclick="simulateExternalAPIOrder()">⚡ Dış API Sipariş Al (POST)</button>
+                        <button class="btn-cyan" onclick="addCurrentGPSLocation()">📍 GPS Konum Ekle</button>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group full search-wrap">
+                            <label>Müşteri Adresi veya Haritadan Tıkla</label>
+                            <input type="text" id="order-address" placeholder="Örn: Moda Cadde Kadıköy..." oninput="handleAutocomplete(this.value)" autocomplete="off">
+                            <div id="suggestions-box"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Müşteri Tipi</label>
+                            <select id="input-customer-type">
+                                <option value="normal">Normal Müşteri</option>
+                                <option value="vip">⭐ VIP Müşteri (Erken Teslimat)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Paket Adedi</label>
+                            <input type="number" id="input-packages" value="1" min="1" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label>Hazırlık Süresi (dk)</label>
+                            <input type="number" id="input-prep" value="10" min="0" max="120">
+                        </div>
+                        <div class="form-group">
+                            <label>Manuel Saat (İsteğe Bağlı)</label>
+                            <input type="text" id="input-time" placeholder="Boşsa otomatik belirlenir">
+                        </div>
+                        <div class="form-group full">
+                            <button class="btn-blue" onclick="addOrderFromPanel()">+ Siparişi Ekle & Teslimat Saati Belirle</button>
+                        </div>
+                    </div>
+
+                    <div class="api-log" id="api-log">[API] Sistem hazır. VIP ve trafik kuralları aktif.</div>
                 </div>
 
-                <!-- Ulaşım Profili -->
-                <div class="control-row">
-                    <label for="profile-select" style="font-size: 13px; font-weight: bold;">Ulaşım:</label>
-                    <select id="profile-select">
-                        <option value="driving">Otomobil / Motor</option>
-                        <option value="walking">Yaya</option>
-                        <option value="cycling">Bisiklet</option>
-                    </select>
+                <!-- Kurye Filo & Atama -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>🏍️ Kurye Filosu & Görev Atama</span>
+                        <span style="font-size:11px; color:#64748b;" id="assigned-courier-label">Atanan: Kurye #1</span>
+                    </div>
+                    <div class="form-grid" style="margin-bottom:8px;">
+                        <div class="form-group">
+                            <label>Kurye Adı</label>
+                            <input type="text" id="new-courier-name" placeholder="Örn: Emre Kurye">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Paket Kapasitesi</label>
+                            <input type="number" id="new-courier-cap" value="12" min="1" max="100">
+                        </div>
+                        <div class="form-group full">
+                            <button class="btn-dark" onclick="addCourier()">+ Kurye Ekle</button>
+                        </div>
+                    </div>
+                    <div class="courier-list" id="courier-list"></div>
                 </div>
 
-                <div class="control-row">
-                    <button onclick="calculateOptimizedRoute()">Rotayı Optimize Et & Tasarrufu Hesapla</button>
-                    <button class="danger" onclick="resetMap()">Sıfırla</button>
-                </div>
-                
-                <div class="control-row" style="display: flex; gap: 5px;">
-                    <button class="secondary" onclick="exportGeoJSON()" style="font-size: 12px;">GeoJSON İndir</button>
-                    <button class="warning" onclick="exportManifestoPDF()" style="font-size: 12px;">📄 Manifesto Raporu</button>
+                <!-- Rota & Çıktı Kontrolleri -->
+                <div class="panel">
+                    <div class="form-grid" style="margin-bottom:8px;">
+                        <div class="form-group">
+                            <label>Araç / Ulaşım Profili</label>
+                            <select id="profile-select" onchange="saveState()">
+                                <option value="driving">Motor / Araç</option>
+                                <option value="cycling">Bisiklet / E-Bike</option>
+                                <option value="walking">Yaya Kurye</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Atanacak Kurye</label>
+                            <select id="active-courier-select" onchange="saveState()"></select>
+                        </div>
+                    </div>
+
+                    <div class="btn-row" style="margin-bottom:8px;">
+                        <button class="btn-primary" onclick="calculateOptimizedRoute()">🚀 Saat Önceliğine Göre Optimize Et</button>
+                        <button class="btn-cyan" onclick="toggleLiveSimulation()" id="sim-btn">▶️ Canlı Simüle Et</button>
+                        <button class="btn-danger" onclick="resetMap()">Sıfırla</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn-blue" onclick="exportGeoJSON()">GeoJSON İndir</button>
+                        <button class="btn-amber" onclick="exportManifestoPDF()">📄 Manifesto Raporu</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Sürücü Paneli & Tasarruf Sonuç Paneli -->
+            <!-- KURYE SAHA EKRANI -->
+            <div id="courier-field-panel" class="panel hidden">
+                <div class="panel-title">
+                    <span>📱 Kurye Saha Operasyon Ekranı</span>
+                    <span class="status-pill status-busy" id="field-courier-badge">Kurye #1</span>
+                </div>
+                <div style="font-size:12px; color:#475569; margin-bottom:8px;">
+                    Öncelikli teslimat saatlerine göre sıralanan duraklara yol tarifi alabilir veya teslimatı onaylayabilirsiniz.
+                </div>
+                <div class="btn-row" style="margin-bottom:8px;">
+                    <button class="btn-cyan" onclick="toggleLiveSimulation()" id="field-sim-btn">▶️ Rota Simülasyonu</button>
+                    <button class="btn-dark" onclick="switchRoleView('operator')">← Operatör Paneline Dön</button>
+                </div>
+            </div>
+
+            <!-- ROTA SIRALAMA & SONUÇ PANELİ -->
             <div class="panel">
-                <strong>Sürücü Paneli & Tasarruf Analizi:</strong>
-                <div style="font-size: 11px; color: #666; margin-top: 2px;">Seçtiğiniz ham sıra ile zaman/mesafe optimize rota arasındaki fark hesaplanır.</div>
-                <div id="results" style="margin-top: 8px;">Lütfen önce mod seçip adres ekleyin.</div>
+                <div class="panel-title">
+                    <span>📋 Teslimat Saati Öncelikli Rota</span>
+                </div>
+                <div style="font-size:11px; color:#64748b; margin-bottom:6px;">
+                    Trafik yoğunluğu ve VIP durumuna göre belirlenen teslimat saatleri önceliklendirilir.
+                </div>
+                <div id="results">Henüz rota oluşturulmadı.</div>
             </div>
         </div>
     </div>
 
-    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        var map = L.map('map').setView([41.0082, 28.9784], 13);
+        const STORAGE_KEY = 'optiroute_pro_courier_saas_v2_1';
 
+        const TRAFFIC_MULTIPLIERS = {
+            low: { label: 'Akıcı', factor: 1.0, baseMinutes: 25 },
+            medium: { label: 'Orta Trafik', factor: 1.3, baseMinutes: 35 },
+            high: { label: 'Yoğun Trafik', factor: 1.65, baseMinutes: 48 }
+        };
+
+        const map = L.map('map').setView([41.0082, 28.9784], 13);
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
+            attribution: 'Tiles &copy; Esri'
         }).addTo(map);
 
-        var points = []; 
-        var markers = [];
-        var routeLayers = []; 
-        var routeLayer = null;
-        var lastRouteGeoJSON = null; 
-        var currentSector = '';
-        var searchTimeout = null;
+        let state = {
+            points: [],
+            couriers: [
+                { id: 'c1', name: 'Kurye #1 (Kerem)', capacity: 12, status: 'Müsait' },
+                { id: 'c2', name: 'Kurye #2 (Mert)', capacity: 10, status: 'Müsait' },
+                { id: 'c3', name: 'Kurye #3 (Zeynep)', capacity: 15, status: 'Müsait' }
+            ],
+            activeCourierId: 'c1',
+            branch: 'kadikoy',
+            trafficLevel: 'medium',
+            fuelConsumption: 3.8,
+            fuelPrice: 44.5,
+            profile: 'driving',
+            lastStats: null
+        };
 
-        function openSectorModal() {
-            let modal = document.getElementById('sector-modal');
-            if (modal) modal.style.display = 'flex';
+        let markers = [];
+        let routeLayer = null;
+        let courierSimMarker = null;
+        let simTimer = null;
+        let lastRouteGeoJSON = null;
+        let searchTimeout = null;
+
+        function logApi(msg) {
+            const el = document.getElementById('api-log');
+            const time = new Date().toLocaleTimeString('tr-TR');
+            el.innerHTML += `<div>[${time}] ${msg}</div>`;
+            el.scrollTop = el.scrollHeight;
         }
 
-        function selectSector(sector) {
-            currentSector = sector;
-            let modal = document.getElementById('sector-modal');
-            if (modal) modal.style.display = 'none';
-            
-            let badgeText = '';
-            let specificHtml = '';
-            let showFleet = 'none';
-            let showApiBtn = 'none';
-
-            if (sector === 'gunluk') {
-                badgeText = '🚶‍♂️ Günlük Kullanım';
-                specificHtml = '<b>Kural:</b> Mesafe ve zaman öncelikli akıllı sıralama.';
-            } else if (sector === 'kurye') {
-                badgeText = '🏍️ Kurye / Zaman Pencereli Mod';
-                specificHtml = '<b>Kural:</b> 1. nokta Restorandır. Erken teslimat saatleri önceliklidir.';
-                showFleet = 'flex';
-                showApiBtn = 'block';
-                let capLabel = document.getElementById('capacity-label');
-                if (capLabel) capLabel.innerText = 'Max Paket Adedi:';
-            } else if (sector === 'kargo') {
-                badgeText = '📦 Kargo Filosu (Ağırlık & Hub)';
-                specificHtml = '<b>Kural:</b> Ağırlık kısıtı ve depoya dönüş aktif.';
-                showFleet = 'flex';
-                showApiBtn = 'block';
-                let capLabel = document.getElementById('capacity-label');
-                if (capLabel) capLabel.innerText = 'Max Ağırlık (kg):';
-            } else if (sector === 'otobus') {
-                badgeText = '🚌 Şehirlerarası Otobüs';
-                specificHtml = '<b>Kural:</b> Sabit hat sıralaması.';
-            }
-
-            let badge = document.getElementById('current-sector-badge');
-            if (badge) badge.innerText = badgeText;
-            
-            let controls = document.getElementById('sector-specific-controls');
-            if (controls) controls.innerHTML = specificHtml;
-            
-            let fleetParams = document.getElementById('fleet-params');
-            if (fleetParams) fleetParams.style.display = showFleet;
-
-            let apiBtn = document.getElementById('api-sim-btn');
-            if (apiBtn) apiBtn.style.display = showApiBtn;
+        function formatMinutesToClock(totalMins) {
+            const normalized = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+            const hh = String(Math.floor(normalized / 60)).padStart(2, '0');
+            const mm = String(normalized % 60).padStart(2, '0');
+            return `${hh}:${mm}`;
         }
 
-        function simulateExternalAPIOrder() {
-            if (!currentSector) { alert("Lütfen önce bir kullanım modu seçin!"); openSectorModal(); return; }
-            
-            let externalOrdersPool = [
-                { lat: 41.0255, lng: 29.0123, address: "Üsküdar İskele Cad. No:5", time: "13:00", packages: 1 },
-                { lat: 40.9901, lng: 29.0250, address: "Kadıköy Moda Cad. No:42", time: "13:15", packages: 2 },
-                { lat: 41.0422, lng: 29.0065, address: "Beşiktaş Yıldız Mah. No:10", time: "12:30", packages: 1 },
-                { lat: 41.0122, lng: 28.9450, address: "Fatih Millet Cad. No:15", time: "13:45", packages: 1 }
-            ];
+        function parseTimeToMinutes(timeStr) {
+            const parts = (timeStr || '').trim().split(':');
+            if (parts.length !== 2) return null;
+            const h = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+            return h * 60 + m;
+        }
 
-            let randomOrder = externalOrdersPool[Math.floor(Math.random() * externalOrdersPool.length)];
+        function haversineKm(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
 
-            if (points.length === 0 && (currentSector === 'kurye' || currentSector === 'kargo')) {
-                let depotLabel = currentSector === 'kurye' ? "Restoran / Çıkış Merkezi" : "Merkez Depo (Hub)";
-                points.push({ lat: 41.0082, lng: 28.9784, label: depotLabel, detail: 0, detailText: "Merkez", time: "12:00", timeMinutes: 720 });
+        // Trafik yoğunluğu ve VIP/Normal durumuna göre hedef teslimat süresini ve saatini belirler
+        function computeDynamicDeliverySchedule(lat, lng, customerType, prepMinutes, manualTimeStr) {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const trafficInfo = TRAFFIC_MULTIPLIERS[state.trafficLevel] || TRAFFIC_MULTIPLIERS.medium;
+
+            const depot = state.points[0] || { lat: 40.9901, lng: 29.0250 };
+            const distKm = haversineKm(depot.lat, depot.lng, lat, lng);
+            // Ortalama şehir içi hız ~28 km/saat kabul edilip trafik çarpanı uygulanır
+            const baseTravelMins = (distKm / 28) * 60;
+            const trafficTravelMins = baseTravelMins * trafficInfo.factor;
+
+            const isVip = customerType === 'vip';
+            // VIP müşterilere daha erken/dar teslimat penceresi tanımlanır
+            const vipAllowanceMins = isVip ? 8 : 22;
+            const calculatedTargetMins = nowMins + (parseInt(prepMinutes) || 0) + trafficTravelMins + vipAllowanceMins;
+
+            const manualMins = parseTimeToMinutes(manualTimeStr);
+            const finalTargetMins = manualMins !== null ? manualMins : Math.round(calculatedTargetMins);
+            const slaWindowMinutes = Math.max(10, Math.round((parseInt(prepMinutes) || 0) + trafficTravelMins + vipAllowanceMins));
+
+            return {
+                targetMinutes: finalTargetMins,
+                targetClock: formatMinutesToClock(finalTargetMins),
+                slaWindowMinutes,
+                trafficLabel: trafficInfo.label
+            };
+        }
+
+        function recalculateAllOrderSchedules() {
+            state.points.forEach((p, idx) => {
+                if (idx === 0 || p.isDepot) return;
+                const sched = computeDynamicDeliverySchedule(p.lat, p.lng, p.customerType || 'normal', p.prepMinutes || 0, '');
+                p.targetMinutes = sched.targetMinutes;
+                p.targetClock = sched.targetClock;
+                p.slaWindowMinutes = sched.slaWindowMinutes;
+                p.trafficLabel = sched.trafficLabel;
+            });
+        }
+
+        function handleTrafficOrCostChange() {
+            state.trafficLevel = document.getElementById('traffic-select')?.value || 'medium';
+            state.fuelConsumption = parseFloat(document.getElementById('fuel-consumption')?.value) || 3.8;
+            state.fuelPrice = parseFloat(document.getElementById('fuel-price')?.value) || 44.5;
+            recalculateAllOrderSchedules();
+            redrawMarkers();
+            updateResultsList();
+            saveState();
+            const tLabel = (TRAFFIC_MULTIPLIERS[state.trafficLevel] || TRAFFIC_MULTIPLIERS.medium).label;
+            logApi(`Trafik seviyesi "${tLabel}" olarak güncellendi; teslimat saatleri yeniden hesaplandı.`);
+        }
+
+        function saveState() {
+            state.fuelConsumption = parseFloat(document.getElementById('fuel-consumption')?.value) || 3.8;
+            state.fuelPrice = parseFloat(document.getElementById('fuel-price')?.value) || 44.5;
+            state.profile = document.getElementById('profile-select')?.value || 'driving';
+            state.activeCourierId = document.getElementById('active-courier-select')?.value || 'c1';
+            state.branch = document.getElementById('branch-select')?.value || 'kadikoy';
+            state.trafficLevel = document.getElementById('traffic-select')?.value || 'medium';
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            updateKPIs();
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {}
+
+            document.getElementById('fuel-consumption').value = state.fuelConsumption;
+            document.getElementById('fuel-price').value = state.fuelPrice;
+            document.getElementById('profile-select').value = state.profile;
+            document.getElementById('branch-select').value = state.branch;
+            document.getElementById('traffic-select').value = state.trafficLevel;
+
+            if (state.points.length === 0) {
+                ensureDepotExists();
             }
+            renderCouriers();
+            redrawMarkers();
+            updateResultsList();
+            updateKPIs();
+        }
 
-            let [h, m] = randomOrder.time.split(':').map(Number);
-            let timeMins = h * 60 + m;
+        function ensureDepotExists() {
+            if (state.points.length > 0) return;
+            const presets = {
+                kadikoy: { lat: 40.9901, lng: 29.0250, label: 'Kadıköy Merkez Şube' },
+                besiktas: { lat: 41.0422, lng: 29.0065, label: 'Beşiktaş Merkez Şube' },
+                sanliurfa: { lat: 37.2150, lng: 38.8020, label: 'Karaköprü Merkez Şube' }
+            };
+            const p = presets[state.branch] || presets.kadikoy;
+            state.points.push({
+                id: 'depot_' + Date.now(),
+                lat: p.lat,
+                lng: p.lng,
+                label: p.label,
+                customerType: 'depot',
+                packages: 0,
+                prepMinutes: 0,
+                targetClock: 'Çıkış',
+                targetMinutes: 0,
+                slaWindowMinutes: 0,
+                trafficLabel: '-',
+                delivered: false,
+                isDepot: true
+            });
+            map.setView([p.lat, p.lng], 13);
+        }
 
-            points.push({ 
-                lat: randomOrder.lat, 
-                lng: randomOrder.lng, 
-                label: randomOrder.address, 
-                detail: randomOrder.packages, 
-                detailText: `${randomOrder.packages} Paket | Saat: ${randomOrder.time}`, 
-                time: randomOrder.time,
-                timeMinutes: timeMins 
+        function applyBranchPreset() {
+            const val = document.getElementById('branch-select').value;
+            state.branch = val;
+            const presets = {
+                kadikoy: { lat: 40.9901, lng: 29.0250, label: 'Kadıköy Merkez Şube' },
+                besiktas: { lat: 41.0422, lng: 29.0065, label: 'Beşiktaş Merkez Şube' },
+                sanliurfa: { lat: 37.2150, lng: 38.8020, label: 'Karaköprü Merkez Şube' }
+            };
+            if (presets[val]) {
+                const p = presets[val];
+                if (state.points.length === 0) {
+                    ensureDepotExists();
+                } else {
+                    state.points[0].lat = p.lat;
+                    state.points[0].lng = p.lng;
+                    state.points[0].label = p.label;
+                }
+                map.setView([p.lat, p.lng], 13);
+                recalculateAllOrderSchedules();
+                redrawMarkers();
+                updateResultsList();
+                logApi(`Şube çıkış noktası güncellendi: ${p.label}`);
+            }
+            saveState();
+        }
+
+        function switchRoleView(role) {
+            const opGroup = document.getElementById('operator-panel-group');
+            const fieldGroup = document.getElementById('courier-field-panel');
+            const tabOp = document.getElementById('tab-operator');
+            const tabCo = document.getElementById('tab-courier');
+
+            if (role === 'courier') {
+                opGroup.classList.add('hidden');
+                fieldGroup.classList.remove('hidden');
+                tabOp.classList.remove('active');
+                tabCo.classList.add('active');
+            } else {
+                opGroup.classList.remove('hidden');
+                fieldGroup.classList.add('hidden');
+                tabCo.classList.remove('active');
+                tabOp.classList.add('active');
+            }
+            updateResultsList();
+        }
+
+        function addCourier() {
+            const nameInput = document.getElementById('new-courier-name');
+            const capInput = document.getElementById('new-courier-cap');
+            const name = nameInput.value.trim();
+            const capacity = parseInt(capInput.value) || 10;
+            if (!name) { alert('Lütfen kurye adı girin.'); return; }
+
+            const newId = 'c_' + Date.now();
+            state.couriers.push({ id: newId, name, capacity, status: 'Müsait' });
+            state.activeCourierId = newId;
+            nameInput.value = '';
+            renderCouriers();
+            saveState();
+            logApi(`Yeni kurye eklendi: ${name} (Kap: ${capacity} paket)`);
+        }
+
+        function renderCouriers() {
+            const listEl = document.getElementById('courier-list');
+            const selectEl = document.getElementById('active-courier-select');
+            listEl.innerHTML = '';
+            selectEl.innerHTML = '';
+
+            state.couriers.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.name} (Max ${c.capacity} pk)`;
+                if (c.id === state.activeCourierId) opt.selected = true;
+                selectEl.appendChild(opt);
+
+                const row = document.createElement('div');
+                row.className = 'courier-item';
+                const pillClass = c.status === 'Görevde' ? 'status-busy' : 'status-idle';
+                row.innerHTML = `
+                    <div>
+                        <b>${c.name}</b><br>
+                        <span style="color:#64748b; font-size:11px;">Kapasite: ${c.capacity} paket</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="status-pill ${pillClass}">${c.status}</span>
+                        <button class="btn-dark" style="padding:4px 7px; font-size:11px;" onclick="selectCourier('${c.id}')">Seç</button>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            const active = state.couriers.find(x => x.id === state.activeCourierId) || state.couriers[0];
+            if (active) {
+                document.getElementById('assigned-courier-label').textContent = `Atanan: ${active.name}`;
+                document.getElementById('field-courier-badge').textContent = active.name;
+            }
+        }
+
+        function selectCourier(id) {
+            state.activeCourierId = id;
+            renderCouriers();
+            saveState();
+        }
+
+        function createOrderPoint(lat, lng, label, customerType, packages, prepMinutes, manualTimeStr) {
+            ensureDepotExists();
+            const type = customerType === 'vip' ? 'vip' : 'normal';
+            const prep = parseInt(prepMinutes) || 0;
+            const pkg = parseInt(packages) || 1;
+            const sched = computeDynamicDeliverySchedule(lat, lng, type, prep, manualTimeStr);
+
+            state.points.push({
+                id: 'ord_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+                lat: parseFloat(lat),
+                lng: parseFloat(lng),
+                label,
+                customerType: type,
+                packages: pkg,
+                prepMinutes: prep,
+                targetClock: sched.targetClock,
+                targetMinutes: sched.targetMinutes,
+                slaWindowMinutes: sched.slaWindowMinutes,
+                trafficLabel: sched.trafficLabel,
+                delivered: false,
+                isDepot: false
             });
 
             redrawMarkers();
             updateResultsList();
-            map.setView([randomOrder.lat, randomOrder.lng], 14);
+            saveState();
+            logApi(`${type === 'vip' ? '⭐ VIP' : 'Normal'} sipariş -> "${label}" | Hedef: ${sched.targetClock} (${sched.slaWindowMinutes} dk, ${sched.trafficLabel})`);
+        }
+
+        function simulateExternalAPIOrder() {
+            const pool = [
+                { lat: 41.0035, lng: 29.0312, address: 'Moda Caferağa Sok. No:18', customerType: 'vip', packages: 2, prep: 7, manualTime: '' },
+                { lat: 40.9815, lng: 29.0540, address: 'Fenerbahçe Bağdat Cad. No:112', customerType: 'normal', packages: 1, prep: 12, manualTime: '' },
+                { lat: 41.0255, lng: 29.0123, address: 'Üsküdar İskele Meydanı No:5', customerType: 'vip', packages: 2, prep: 5, manualTime: '' },
+                { lat: 40.9960, lng: 29.0385, address: 'Rasimpaşa Söğütlüçeşme No:24', customerType: 'normal', packages: 1, prep: 10, manualTime: '' }
+            ];
+            const order = pool[Math.floor(Math.random() * pool.length)];
+            createOrderPoint(order.lat, order.lng, order.address, order.customerType, order.packages, order.prep, order.manualTime);
+            map.setView([order.lat, order.lng], 14);
         }
 
         function addCurrentGPSLocation() {
-            if (!currentSector) { alert("Lütfen önce bir kullanım modu seçin!"); openSectorModal(); return; }
-            if (!navigator.geolocation) { alert("Tarayıcınız konum servislerini desteklemiyor."); return; }
-
+            if (!navigator.geolocation) { alert('Tarayıcınız GPS desteklemiyor.'); return; }
             navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    let lat = position.coords.latitude;
-                    let lon = position.coords.longitude;
-                    addPointAndDetails(lat, lon, "Mevcut Konumum (GPS)");
-                    map.setView([lat, lon], 16);
+                pos => {
+                    const type = document.getElementById('input-customer-type').value;
+                    const pkg = document.getElementById('input-packages').value;
+                    const prep = document.getElementById('input-prep').value;
+                    const tm = document.getElementById('input-time').value;
+                    createOrderPoint(pos.coords.latitude, pos.coords.longitude, 'GPS Konumu Siparişi', type, pkg, prep, tm);
+                    map.setView([pos.coords.latitude, pos.coords.longitude], 15);
                 },
-                (error) => { alert("Konum alınamadı."); },
+                () => alert('Konum izni alınamadı.'),
                 { enableHighAccuracy: true }
             );
         }
 
         function handleAutocomplete(query) {
             clearTimeout(searchTimeout);
-            let box = document.getElementById('suggestions-box');
-            if (!query || query.length < 3) { box.style.display = 'none'; return; }
+            const box = document.getElementById('suggestions-box');
+            if (!query || query.trim().length < 3) { box.style.display = 'none'; return; }
 
             searchTimeout = setTimeout(async () => {
                 try {
-                    let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`);
-                    let data = await res.json();
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`);
+                    const data = await res.json();
                     box.innerHTML = '';
-                    if (data && data.length > 0) {
+                    if (Array.isArray(data) && data.length > 0) {
                         data.forEach(item => {
-                            let div = document.createElement('div');
+                            const div = document.createElement('div');
                             div.className = 'suggestion-item';
-                            div.innerText = item.display_name;
+                            div.textContent = item.display_name;
                             div.onclick = () => {
-                                document.getElementById('order-address').value = item.display_name;
-                                box.style.display = 'none';
-                                addPointAndDetails(parseFloat(item.lat), parseFloat(item.lon), item.display_name.split(',')[0]);
+                                const shortName = item.display_name.split(',')[0];
+                                const type = document.getElementById('input-customer-type').value;
+                                const pkg = document.getElementById('input-packages').value;
+                                const prep = document.getElementById('input-prep').value;
+                                const tm = document.getElementById('input-time').value;
+                                createOrderPoint(item.lat, item.lon, shortName, type, pkg, prep, tm);
                                 map.setView([item.lat, item.lon], 15);
                                 document.getElementById('order-address').value = '';
+                                box.style.display = 'none';
                             };
                             box.appendChild(div);
                         });
                         box.style.display = 'block';
-                    } else { box.style.display = 'none'; }
-                } catch(e) { box.style.display = 'none'; }
+                    } else {
+                        box.style.display = 'none';
+                    }
+                } catch (e) {
+                    box.style.display = 'none';
+                }
             }, 300);
         }
 
         async function addOrderFromPanel() {
-            if (!currentSector) { alert("Lütfen önce bir kullanım modu seçin!"); openSectorModal(); return; }
-            let address = document.getElementById('order-address').value.trim();
-            if (!address) { alert("Lütfen bir adres yazın!"); return; }
-
+            const addr = document.getElementById('order-address').value.trim();
+            if (!addr) { alert('Lütfen bir adres girin.'); return; }
             try {
-                let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`);
-                let data = await res.json();
-                if (data && data.length > 0) {
-                    let lat = parseFloat(data[0].lat);
-                    let lon = parseFloat(data[0].lon);
-                    let shortName = data[0].display_name.split(',')[0];
-                    
-                    addPointAndDetails(lat, lon, shortName);
-                    map.setView([lat, lon], 15);
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr)}&limit=1`);
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    const shortName = data[0].display_name.split(',')[0];
+                    const type = document.getElementById('input-customer-type').value;
+                    const pkg = document.getElementById('input-packages').value;
+                    const prep = document.getElementById('input-prep').value;
+                    const tm = document.getElementById('input-time').value;
+                    createOrderPoint(data[0].lat, data[0].lon, shortName, type, pkg, prep, tm);
+                    map.setView([data[0].lat, data[0].lon], 15);
                     document.getElementById('order-address').value = '';
                     document.getElementById('suggestions-box').style.display = 'none';
-                } else { alert("Adres bulunamadı."); }
-            } catch(e) { alert("Bağlantı hatası."); }
-        }
-
-        map.on('click', function(e) {
-            if (!currentSector) { alert("Önce mod seçin!"); openSectorModal(); return; }
-            let label = 'Nokta ' + (points.length + 1);
-            if ((currentSector === 'kargo' || currentSector === 'kurye') && points.length === 0) {
-                label = currentSector === 'kurye' ? 'Restoran / Çıkış Merkezi' : 'Merkez Depo (Hub)';
-            }
-            addPointAndDetails(e.latlng.lat, e.latlng.lng, label);
-        });
-
-        function isValidTimeFormat(timeStr) {
-            let parts = timeStr.trim().split(':');
-            if (parts.length !== 2) return false;
-            let h = parseInt(parts[0]);
-            let m = parseInt(parts[1]);
-            return !isNaN(h) && !isNaN(m) && h >= 0 && h <= 23 && m >= 0 && m <= 59;
-        }
-
-        function addPointAndDetails(lat, lng, label) {
-            let detailVal = 1;
-            let detailLabel = 'Standard';
-            let deliveryTime = 'Esnek';
-            let timeMins = 9999;
-
-            if (currentSector === 'kurye' && points.length > 0) {
-                let pCount = prompt(`"${label}" için paket adedi:`, "1");
-                if (pCount === null) return;
-                detailVal = parseInt(pCount) || 1;
-
-                while (true) {
-                    let tInput = prompt(`Teslimat saati (Örn: 13:30):`, "13:30");
-                    if (tInput === null) return;
-                    if (isValidTimeFormat(tInput)) { 
-                        deliveryTime = tInput.trim(); 
-                        let [h, m] = deliveryTime.split(':').map(Number);
-                        timeMins = h * 60 + m;
-                        break; 
-                    }
-                    alert("Geçersiz saat formatı! HH:MM girin.");
+                } else {
+                    alert('Adres bulunamadı.');
                 }
-                detailLabel = `${detailVal} Paket | Saat: ${deliveryTime}`;
-            } else if (currentSector === 'kurye' && points.length === 0) {
-                label = "Restoran / Çıkış Merkezi";
-                detailLabel = "Merkez";
-                timeMins = 0;
-            } else if (currentSector === 'kargo' && points.length === 0) {
-                label = "Merkez Depo (Hub)";
-                detailLabel = "Depo";
-            } else if (currentSector === 'kargo' && points.length > 0) {
-                detailVal = Math.floor(Math.random() * 15) + 5;
-                detailLabel = `${detailVal} kg`;
+            } catch (e) {
+                alert('Adres arama servisine ulaşılamadı.');
             }
-
-            points.push({ lat: lat, lng: lng, label: label, detail: detailVal, detailText: detailLabel, time: deliveryTime, timeMinutes: timeMins });
-            redrawMarkers();
-            updateResultsList();
         }
+
+        map.on('click', function (e) {
+            const type = document.getElementById('input-customer-type').value;
+            const pkg = document.getElementById('input-packages').value;
+            const prep = document.getElementById('input-prep').value;
+            const tm = document.getElementById('input-time').value;
+            const label = state.points.length === 0 ? 'Merkez Şube' : `Sipariş #${state.points.length}`;
+            createOrderPoint(e.latlng.lat, e.latlng.lng, label, type, pkg, prep, tm);
+        });
 
         function redrawMarkers() {
             markers.forEach(m => map.removeLayer(m));
             markers = [];
 
-            points.forEach((p, idx) => {
-                var pinHtml = `
-                    <div class="custom-pin">
-                        <span class="pin-label" onclick="renamePoint(${idx})">${idx+1}. ${p.label}</span>
-                        <button class="delete-btn" onclick="removePoint(${idx})">×</button>
+            state.points.forEach((p, idx) => {
+                const isDepot = idx === 0 || p.isDepot;
+                const isVip = !isDepot && p.customerType === 'vip';
+                const pinClass = isDepot ? 'custom-pin depot-pin' : (isVip ? 'custom-pin vip-pin' : 'custom-pin');
+                const delBtn = idx === 0 ? '' : `<button class="delete-btn" onclick="removePoint(${idx})">×</button>`;
+                const prefix = isVip ? '⭐ ' : '';
+                const html = `
+                    <div class="${pinClass}">
+                        <span class="pin-label" onclick="renamePoint(${idx})">${idx + 1}. ${prefix}${p.label}</span>
+                        ${delBtn}
                     </div>
                 `;
-                var customIcon = L.divIcon({ className: '', html: pinHtml, iconSize: [0,0], iconAnchor: [0,0] });
-                var marker = L.marker([p.lat, p.lng], { icon: customIcon }).addTo(map);
-                
+                const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
+                const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
                 setTimeout(() => {
-                    let el = marker.getElement();
-                    if (el) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+                    const el = marker.getElement();
+                    if (el) {
+                        L.DomEvent.disableClickPropagation(el);
+                        L.DomEvent.disableScrollPropagation(el);
+                    }
                 }, 10);
-
                 markers.push(marker);
             });
         }
 
-        window.renamePoint = function(index) {
-            let newName = prompt("Nokta adını değiştir:", points[index].label);
-            if (newName) { points[index].label = newName; redrawMarkers(); updateResultsList(); }
-        }
+        window.renamePoint = function (index) {
+            const next = prompt('Yeni durak adı:', state.points[index].label);
+            if (next && next.trim()) {
+                state.points[index].label = next.trim();
+                redrawMarkers();
+                updateResultsList();
+                saveState();
+            }
+        };
 
-        window.removePoint = function(index) {
-            points.splice(index, 1);
+        window.removePoint = function (index) {
+            if (index === 0) { alert('Çıkış şubesi silinemez, şube seçiminden değiştirebilirsiniz.'); return; }
+            state.points.splice(index, 1);
             redrawMarkers();
             updateResultsList();
-        }
+            saveState();
+        };
 
         let draggedIdx = null;
-        window.dragStart = function(e, idx) { draggedIdx = idx; }
-        window.allowDrop = function(e) { e.preventDefault(); }
-        window.drop = function(e, targetIdx) {
+        window.dragStart = function (e, idx) { draggedIdx = idx; };
+        window.allowDrop = function (e) { e.preventDefault(); };
+        window.drop = function (e, targetIdx) {
             e.preventDefault();
-            let moved = points.splice(draggedIdx, 1)[0];
-            points.splice(targetIdx, 0, moved);
+            if (draggedIdx === null || draggedIdx === targetIdx) return;
+            const [moved] = state.points.splice(draggedIdx, 1);
+            state.points.splice(targetIdx, 0, moved);
+            draggedIdx = null;
             redrawMarkers();
             updateResultsList();
-        }
+            saveState();
+        };
+
+        window.toggleDelivered = function (index) {
+            state.points[index].delivered = !state.points[index].delivered;
+            updateResultsList();
+            saveState();
+        };
 
         function updateResultsList() {
-            let container = document.getElementById('results');
-            if (!container) return;
-            if (points.length === 0) { container.innerHTML = "Henüz sipariş eklenmedi."; return; }
+            const container = document.getElementById('results');
+            if (!state.points || state.points.length === 0) {
+                container.innerHTML = 'Henüz sipariş eklenmedi.';
+                return;
+            }
+
             let html = '';
-            points.forEach((p, idx) => {
-                let navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+            state.points.forEach((p, idx) => {
+                const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+                const deliveredClass = p.delivered ? 'delivered' : '';
+                const isVip = p.customerType === 'vip';
+                const badge = idx === 0 ? '' : (isVip ? '<span class="vip-tag">VIP</span>' : '<span class="normal-tag">Normal</span>');
+                const infoText = idx === 0
+                    ? 'Çıkış / Dönüş Şubesi'
+                    : `Hedef Saat: <b>${p.targetClock || '-'}</b> (${p.slaWindowMinutes || 0} dk) • ${p.packages || 1} Paket • Hazırlık: ${p.prepMinutes || 0} dk • Trafik: ${p.trafficLabel || '-'}`;
+
+                const checkBtn = idx > 0
+                    ? `<button class="check-btn" onclick="toggleDelivered(${idx})">${p.delivered ? '✓ Teslim' : 'Teslim Et'}</button>`
+                    : '';
+
                 html += `
-                    <div class="draggable-stop" draggable="true" ondragstart="dragStart(event, ${idx})" ondragover="allowDrop(event)" ondrop="drop(event, ${idx})">
-                        <div class="stop-header">
-                            <span><b>#${idx+1}</b> ${p.label} <span style="font-size:10px; color:#555;">(${p.detailText || 'Standard'})</span></span>
-                            <a href="${navUrl}" target="_blank" class="nav-btn">🧭 Yol Tarifi</a>
+                    <div class="draggable-stop ${deliveredClass}" draggable="true" ondragstart="dragStart(event, ${idx})" ondragover="allowDrop(event)" ondrop="drop(event, ${idx})">
+                        <div>
+                            <div style="font-weight:700;">#${idx + 1} ${p.label} ${badge} ${p.delivered ? '<span style="color:#16a34a;">(Tamamlandı)</span>' : ''}</div>
+                            <div class="stop-meta">${infoText}</div>
                         </div>
-                    </div>`;
+                        <div style="display:flex; gap:5px; align-items:center;">
+                            ${checkBtn}
+                            <a href="${navUrl}" target="_blank" class="nav-link">🧭 Rota</a>
+                        </div>
+                    </div>
+                `;
             });
+
+            if (state.lastStats) {
+                const s = state.lastStats;
+                const waypoints = state.points.slice(1).map(p => `${p.lat},${p.lng}`).join('|');
+                const origin = `${state.points[0].lat},${state.points[0].lng}`;
+                const fullNavUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${origin}&waypoints=${waypoints}&travelmode=driving`;
+
+                html += `
+                    <a href="${fullNavUrl}" target="_blank" class="global-nav-btn">🧭 Tüm Kurye Rotasını Google Maps'te Başlat</a>
+                    <div class="savings-box">
+                        <b>📊 Kurye Operasyon & Tasarruf Özeti (${s.courierName}):</b><br>
+                        • Trafik Rejimi: <b>${s.trafficLabel} (${s.trafficFactor}x)</b> • Tahmini Süre: <b>${s.durationMin} dk</b><br>
+                        • Ham Sıra: <b>${s.rawKm.toFixed(2)} km</b> → Optimize Rota: <b>${s.optKm.toFixed(2)} km</b><br>
+                        • Mesafe Kazancı: <b>${s.savedKm.toFixed(2)} km (%${s.savedPct.toFixed(1)})</b><br>
+                        • Yakıt & Maliyet Kazancı: <b>${s.savedLiters.toFixed(2)} lt / ${s.savedTL.toFixed(2)} TL</b><br>
+                        • Tahmini CO₂ Azalımı: <b>${s.savedCo2Kg.toFixed(2)} kg CO₂</b>
+                    </div>
+                `;
+            }
+
             container.innerHTML = html;
         }
 
-        async function fetchRealRoadDistance(p1, p2, profile) {
+        async function fetchRealRoadDistanceAndDuration(p1, p2, profile) {
             try {
-                let url = `https://router.project-osrm.org/route/v1/${profile}/${p1.lng},${p1.lat};${p2.lng},${p2.lat}?overview=false`;
-                let res = await fetch(url);
-                let data = await res.json();
-                if (data.code === "Ok" && data.routes && data.routes.length > 0) return data.routes[0].distance;
-            } catch(e) {}
-            return 0;
+                const url = `https://router.project-osrm.org/route/v1/${profile}/${p1.lng},${p1.lat};${p2.lng},${p2.lat}?overview=false`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+                    return {
+                        distance: data.routes[0].distance,
+                        duration: data.routes[0].duration
+                    };
+                }
+            } catch (e) {}
+            return { distance: 0, duration: 0 };
         }
 
         async function calculateRouteDistanceForSequence(seq, profile) {
             let total = 0;
             for (let i = 0; i < seq.length - 1; i++) {
-                let d = await fetchRealRoadDistance(seq[i], seq[i+1], profile);
-                total += d;
+                const r = await fetchRealRoadDistanceAndDuration(seq[i], seq[i + 1], profile);
+                total += r.distance;
             }
             return total;
         }
 
         async function calculateOptimizedRoute() {
-            if (points.length < 2) { alert("En az 2 nokta gerekli!"); return; }
-            let profile = document.getElementById('profile-select').value;
+            stopSimulation();
+            recalculateAllOrderSchedules();
 
-            routeLayers.forEach(l => map.removeLayer(l));
-            routeLayers = [];
-            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
-
-            // 1. Kullanıcının ham (eklediği) sırasının mesafesini hesapla
-            let originalSequence = [...points];
-            if ((currentSector === 'kurye' || currentSector === 'kargo') && originalSequence.length > 2) {
-                let depot = originalSequence[0];
-                let stops = originalSequence.slice(1);
-                originalSequence = [depot, ...stops, depot];
-            }
-            let originalTotalMeters = await calculateRouteDistanceForSequence(originalSequence, profile);
-
-            // 2. Zaman Pencereli & Hibrit Akıllı Optimizasyon ile en iyi sırayı bul
-            let ordered = [];
-            let unvisited = [...points];
-
-            if (currentSector === 'kurye' || currentSector === 'kargo') {
-                let depot = unvisited.shift();
-                ordered.push(depot);
-                let current = depot;
-
-                while (unvisited.length > 0) {
-                    let bestIdx = 0;
-                    let bestScore = Infinity;
-
-                    for (let i = 0; i < unvisited.length; i++) {
-                        let dist = await fetchRealRoadDistance(current, unvisited[i], profile);
-                        let timeVal = unvisited[i].timeMinutes !== undefined ? unvisited[i].timeMinutes : 9999;
-                        let score = (timeVal * 15) + (dist * 0.05); 
-
-                        if (score < bestScore) {
-                            bestScore = score;
-                            bestIdx = i;
-                        }
-                    }
-                    current = unvisited.splice(bestIdx, 1)[0];
-                    ordered.push(current);
-                }
-                ordered.push(depot);
-            } else {
-                let current = unvisited.shift();
-                ordered.push(current);
-                while (unvisited.length > 0) {
-                    let nearestIdx = 0;
-                    let minDist = Infinity;
-                    for (let i = 0; i < unvisited.length; i++) {
-                        let d = await fetchRealRoadDistance(current, unvisited[i], profile);
-                        if (d > 0 && d < minDist) {
-                            minDist = d;
-                            nearestIdx = i;
-                        }
-                    }
-                    current = unvisited.splice(nearestIdx, 1)[0];
-                    ordered.push(current);
-                }
+            const activeStops = state.points.filter(p => !p.delivered || p.isDepot);
+            if (activeStops.length < 2) {
+                alert('Rota oluşturmak için şubeye ek olarak en az 1 teslim edilmemiş sipariş olmalı.');
+                return;
             }
 
-            points = ordered; 
+            const courier = state.couriers.find(c => c.id === state.activeCourierId) || state.couriers[0];
+            const totalPackages = activeStops.slice(1).reduce((acc, p) => acc + (parseInt(p.packages) || 1), 0);
+            if (courier && totalPackages > courier.capacity) {
+                alert(`Uyarı: Toplam paket (${totalPackages}) seçili ${courier.name} kapasitesini (${courier.capacity}) aşıyor.`);
+            }
+
+            const trafficInfo = TRAFFIC_MULTIPLIERS[state.trafficLevel] || TRAFFIC_MULTIPLIERS.medium;
+            const profile = state.profile;
+            const depot = activeStops[0];
+            const deliveries = activeStops.slice(1);
+
+            const rawSeq = [depot, ...deliveries, depot];
+            const rawMeters = await calculateRouteDistanceForSequence(rawSeq, profile);
+
+            // Teslimat saati önceliğine (VIP ve trafikle belirlenen hedef teslimat dakikası + yol süresi) göre sıralama
+            const orderedDeliveries = [];
+            const remaining = [...deliveries];
+            let current = depot;
+            const now = new Date();
+            let elapsedFromNowMins = 0;
+
+            while (remaining.length > 0) {
+                let bestIdx = 0;
+                let bestScore = Infinity;
+
+                for (let i = 0; i < remaining.length; i++) {
+                    const leg = await fetchRealRoadDistanceAndDuration(current, remaining[i], profile);
+                    const legTrafficMins = (leg.duration / 60) * trafficInfo.factor;
+                    const etaMins = now.getHours() * 60 + now.getMinutes() + elapsedFromNowMins + legTrafficMins + (remaining[i].prepMinutes || 0);
+                    const targetMins = remaining[i].targetMinutes !== undefined ? remaining[i].targetMinutes : etaMins;
+                    const vipBonus = remaining[i].customerType === 'vip' ? -180 : 0;
+
+                    // Hedef teslimat saatine ve ETA önceliğine yüksek ağırlık verilir
+                    const score = (targetMins * 12) + (etaMins * 6) + vipBonus + ((leg.distance / 1000) * 2);
+                    if (score < bestScore) {
+                        bestScore = score;
+                        bestIdx = i;
+                    }
+                }
+
+                const chosen = remaining.splice(bestIdx, 1)[0];
+                const chosenLeg = await fetchRealRoadDistanceAndDuration(current, chosen, profile);
+                elapsedFromNowMins += (chosenLeg.duration / 60) * trafficInfo.factor + (chosen.prepMinutes || 0);
+                chosen.estimatedArrivalClock = formatMinutesToClock(now.getHours() * 60 + now.getMinutes() + elapsedFromNowMins);
+
+                orderedDeliveries.push(chosen);
+                current = chosen;
+            }
+
+            const deliveredList = state.points.filter(p => p.delivered && !p.isDepot);
+            state.points = [depot, ...orderedDeliveries, ...deliveredList];
             redrawMarkers();
-            updateResultsList();
 
-            let coordQuery = ordered.map(p => `${p.lng},${p.lat}`).join(';');
-            let optimizedTotalMeters = 0;
+            const routeSeq = [depot, ...orderedDeliveries, depot];
+            const coordQuery = routeSeq.map(p => `${p.lng},${p.lat}`).join(';');
 
             try {
-                let res = await fetch(`https://router.project-osrm.org/route/v1/${profile}/${coordQuery}?overview=full&geometries=geojson`);
-                let data = await res.json();
-                if (data.code === "Ok") {
-                    let route = data.routes[0];
-                    optimizedTotalMeters = route.distance;
+                const res = await fetch(`https://router.project-osrm.org/route/v1/${profile}/${coordQuery}?overview=full&geometries=geojson`);
+                const data = await res.json();
+                if (data.code === 'Ok' && data.routes.length > 0) {
+                    const route = data.routes[0];
                     lastRouteGeoJSON = route.geometry;
-                    let coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-                    
-                    routeLayer = L.polyline(coords, {color: '#28a745', weight: 5, opacity: 0.8}).addTo(map);
-                    map.fitBounds(routeLayer.getBounds());
+                    if (routeLayer) map.removeLayer(routeLayer);
 
-                    let orderText = ordered.map((p, index) => {
-                        let nav = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
-                        return `<b>${index + 1}.</b> ${p.label} <a href="${nav}" target="_blank" style="font-size:11px;">[Yol Tarifi]</a>`;
-                    }).join("<br>➔ ");
-                    
-                    let origin = `${ordered[0].lat},${ordered[0].lng}`;
-                    let destination = `${ordered[ordered.length-1].lat},${ordered[ordered.length-1].lng}`;
-                    let waypointsArray = ordered.slice(1, ordered.length-1).map(p => `${p.lat},${p.lng}`);
-                    let globalNavUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
-                    if (waypointsArray.length > 0) {
-                        globalNavUrl += `&waypoints=${waypointsArray.join('|')}`;
-                    }
-                    globalNavUrl += `&travelmode=driving`;
+                    const latLngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+                    routeLayer = L.polyline(latLngs, { color: '#16a34a', weight: 5, opacity: 0.85 }).addTo(map);
+                    map.fitBounds(routeLayer.getBounds(), { padding: [25, 25] });
 
-                    let toplamKm = (optimizedTotalMeters / 1000).toFixed(2);
-                    let hamKm = (originalTotalMeters / 1000).toFixed(2);
-                    let duration = (route.duration / 60).toFixed(0);
+                    const optMeters = route.distance;
+                    const rawKm = rawMeters / 1000;
+                    const optKm = optMeters / 1000;
+                    const savedKm = Math.max(0, rawKm - optKm);
+                    const savedPct = rawKm > 0 ? (savedKm / rawKm) * 100 : 0;
+                    const savedLiters = (savedKm / 100) * state.fuelConsumption;
+                    const savedTL = savedLiters * state.fuelPrice;
+                    const savedCo2Kg = savedLiters * 2.31;
+                    const durationMin = Math.round((route.duration / 60) * trafficInfo.factor);
 
-                    // 3. Tasarruf Hesaplaması
-                    let diffMeters = originalTotalMeters - optimizedTotalMeters;
-                    let savingsHtml = "";
+                    if (courier) courier.status = 'Görevde';
+                    renderCouriers();
 
-                    if (diffMeters > 10) {
-                        let diffKm = (diffMeters / 1000).toFixed(2);
-                        let percent = ((diffMeters / originalTotalMeters) * 100).toFixed(1);
-                        savingsHtml = `
-                            <div class="savings-box">
-                                🎉 <b>Zaman & Rota Optimizasyonu Tasarrufu:</b><br>
-                                • Ham Seçtiğiniz Sıra: <b>${hamKm} km</b><br>
-                                • Akıllı Optimize Rota: <b>${toplamKm} km</b><br>
-                                🚀 <b>Net Kazanç:</b> ${diffKm} km daha kısa (%${percent} mesafe/yakıt tasarrufu)!
-                            </div>`;
-                    } else {
-                        savingsHtml = `<div class="savings-box" style="background:#e3f2fd; border-left-color:#007bff; color:#0d47a1;">ℹ️ Eklediğiniz sıra zaten en verimli zamansal/mesafesel sıraya çok yakındı. (${toplamKm} km)</div>`;
-                    }
+                    state.lastStats = {
+                        courierName: courier ? courier.name : 'Kurye',
+                        trafficLabel: trafficInfo.label,
+                        trafficFactor: trafficInfo.factor,
+                        rawKm,
+                        optKm,
+                        savedKm,
+                        savedPct,
+                        savedLiters,
+                        savedTL,
+                        savedCo2Kg,
+                        durationMin
+                    };
 
-                    document.getElementById('results').innerHTML = `
-                        <strong>Zaman Öncelikli Optimize Güzergah:</strong><br>${orderText}<br>
-                        <a href="${globalNavUrl}" target="_blank" class="global-nav-btn">🧭 Tüm Rotayı Google Maps'te Başlat</a><br>
-                        <strong>Toplam Rota Mesafesi:</strong> ${toplamKm} km | ⏱️ <b>Tahmini Süre:</b> ${duration} dk
-                        ${savingsHtml}
-                    `;
+                    saveState();
+                    updateResultsList();
+                    logApi(`Rota saat önceliğine göre sıralandı (${trafficInfo.label}, ${optKm.toFixed(2)} km).`);
                 }
-            } catch(e) { console.error(e); }
+            } catch (e) {
+                alert('Rota servisi (OSRM) yanıt vermedi.');
+            }
         }
 
-        function exportManifestoPDF() {
-            if (points.length === 0) { alert("Önce rota oluşturmalısınız!"); return; }
-            let w = window.open('', '_blank');
-            let html = `
-                <html><head><title>OptiRoute Pro - Operasyon Manifestosu</title>
-                <style>
-                    body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-                    h1 { color: #2c3e50; border-bottom: 2px solid #28a745; padding-bottom: 5px; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
-                    th { background-color: #f4f4f9; }
-                    .footer { margin-top: 30px; font-size: 12px; color: #777; text-align: right; }
-                </style></head><body>
-                <h1>OptiRoute Pro - Dağıtım Manifestosu</h1>
-                <p><b>Aktif Mod:</b> ${currentSector.toUpperCase()} | <b>Tarih:</b> ${new Date().toLocaleDateString()}</p>
-                <table><tr><th>Sıra</th><th>Durak & Adres</th><th>Detay</th></tr>`;
-            
-            points.forEach((p, idx) => {
-                html += `<tr><td>#${idx+1}</td><td>${p.label}</td><td>${p.detailText || 'Standard'}</td></tr>`;
+        function updateKPIs() {
+            const totalOrders = state.points.filter(p => !p.isDepot).length;
+            const totalPackages = state.points.filter(p => !p.isDepot).reduce((s, p) => s + (parseInt(p.packages) || 1), 0);
+            const busyCount = state.couriers.filter(c => c.status === 'Görevde').length;
+
+            document.getElementById('kpi-stops').textContent = totalOrders;
+            document.getElementById('kpi-packages').textContent = `Toplam Paket: ${totalPackages}`;
+            document.getElementById('kpi-couriers').textContent = `Görevde Kurye: ${busyCount}/${state.couriers.length}`;
+
+            if (state.lastStats) {
+                const s = state.lastStats;
+                document.getElementById('kpi-distance').textContent = `${s.optKm.toFixed(2)} km`;
+                document.getElementById('kpi-duration').textContent = `Trafikli Süre: ${s.durationMin} dk (${s.trafficLabel})`;
+                document.getElementById('kpi-savings-tl').textContent = `${s.savedTL.toFixed(2)} TL`;
+                document.getElementById('kpi-savings-km').textContent = `${s.savedKm.toFixed(2)} km (%${s.savedPct.toFixed(1)}) tasarruf`;
+                document.getElementById('kpi-co2').textContent = `${s.savedCo2Kg.toFixed(2)} kg`;
+            } else {
+                document.getElementById('kpi-distance').textContent = '0.00 km';
+                document.getElementById('kpi-duration').textContent = 'Trafikli Süre: 0 dk';
+                document.getElementById('kpi-savings-tl').textContent = '0.00 TL';
+                document.getElementById('kpi-savings-km').textContent = '0.00 km (%0.0) tasarruf';
+                document.getElementById('kpi-co2').textContent = '0.00 kg';
+            }
+        }
+
+        function stopSimulation() {
+            if (simTimer) {
+                clearInterval(simTimer);
+                simTimer = null;
+            }
+            if (courierSimMarker) {
+                map.removeLayer(courierSimMarker);
+                courierSimMarker = null;
+            }
+            document.getElementById('sim-btn').textContent = '▶️ Canlı Simüle Et';
+            document.getElementById('field-sim-btn').textContent = '▶️ Rota Simülasyonu';
+        }
+
+        function toggleLiveSimulation() {
+            if (simTimer) {
+                stopSimulation();
+                return;
+            }
+            if (!lastRouteGeoJSON || !lastRouteGeoJSON.coordinates || lastRouteGeoJSON.coordinates.length < 2) {
+                alert('Önce bir rota oluşturun.');
+                return;
+            }
+
+            const coords = lastRouteGeoJSON.coordinates.map(c => [c[1], c[0]]);
+            let step = 0;
+            const motoIcon = L.divIcon({
+                className: '',
+                html: '<div style="background:#0f172a; color:#38bdf8; border:2px solid #fff; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 3px 8px rgba(0,0,0,0.4);">🏍️</div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
             });
-            html += `</table><div class="footer">Geliştirici: ABDULSAMET İNAN | Enterprise SaaS Platform</div></body></html>`;
-            w.document.write(html);
-            w.document.close();
-            setTimeout(() => w.print(), 500);
+
+            courierSimMarker = L.marker(coords[0], { icon: motoIcon }).addTo(map);
+            document.getElementById('sim-btn').textContent = '⏹️ Durdur';
+            document.getElementById('field-sim-btn').textContent = '⏹️ Durdur';
+            logApi('Canlı kurye rota simülasyonu başlatıldı.');
+
+            simTimer = setInterval(() => {
+                step++;
+                if (step >= coords.length) {
+                    stopSimulation();
+                    logApi('Kurye turu tamamladı.');
+                    return;
+                }
+                courierSimMarker.setLatLng(coords[step]);
+            }, 120);
         }
 
         function exportGeoJSON() {
-            if (!lastRouteGeoJSON) { alert("Önce rota hesaplamalısınız!"); return; }
-            let geojson = { "type": "Feature", "geometry": lastRouteGeoJSON, "properties": { "mode": currentSector, "developer": "ABDULSAMET İNAN" } };
-            let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(geojson));
-            let a = document.createElement('a');
-            a.href = dataStr; a.download = `rota_${currentSector}.geojson`;
-            document.body.appendChild(a); a.click(); a.remove();
+            if (!lastRouteGeoJSON) { alert('Önce rota hesaplayın.'); return; }
+            const geojson = {
+                type: 'Feature',
+                geometry: lastRouteGeoJSON,
+                properties: {
+                    platform: 'OptiRoute Pro Courier SaaS',
+                    developer: 'ABDULSAMET İNAN',
+                    activeCourierId: state.activeCourierId,
+                    trafficLevel: state.trafficLevel,
+                    stats: state.lastStats
+                }
+            };
+            const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `optiroute_kurye_rotasi.geojson`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportManifestoPDF() {
+            if (!state.points || state.points.length === 0) { alert('Manifesto için durak bulunmuyor.'); return; }
+            const courier = state.couriers.find(c => c.id === state.activeCourierId) || { name: 'Kurye' };
+            const trafficInfo = TRAFFIC_MULTIPLIERS[state.trafficLevel] || TRAFFIC_MULTIPLIERS.medium;
+            const w = window.open('', '_blank');
+            let rows = '';
+            state.points.forEach((p, idx) => {
+                rows += `<tr>
+                    <td>#${idx + 1}</td>
+                    <td>${p.label}</td>
+                    <td>${idx === 0 ? 'Şube' : (p.customerType === 'vip' ? 'VIP' : 'Normal')}</td>
+                    <td>${idx === 0 ? 'Çıkış Şubesi' : (p.packages || 1) + ' Paket'}</td>
+                    <td>${p.targetClock || '-'}</td>
+                    <td>${p.delivered ? 'Teslim Edildi' : 'Bekliyor'}</td>
+                </tr>`;
+            });
+
+            w.document.write(`
+                <html><head><title>OptiRoute Pro - Kurye Manifestosu</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
+                    h1 { border-bottom: 2px solid #16a34a; padding-bottom: 8px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 9px; font-size: 13px; text-align: left; }
+                    th { background: #f1f5f9; }
+                </style></head><body>
+                <h1>OptiRoute Pro — Kurye Teslimat Manifestosu</h1>
+                <p><b>Kurye:</b> ${courier.name} | <b>Trafik:</b> ${trafficInfo.label} | <b>Tarih:</b> ${new Date().toLocaleString('tr-TR')}</p>
+                <table>
+                    <thead><tr><th>Sıra</th><th>Durak</th><th>Müşteri</th><th>Yük</th><th>Hedef Saat</th><th>Durum</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <p style="margin-top:24px; font-size:12px; color:#64748b;">Geliştirici: ABDULSAMET İNAN • OptiRoute Pro Courier SaaS</p>
+                </body></html>
+            `);
+            w.document.close();
+            setTimeout(() => w.print(), 400);
         }
 
         function resetMap() {
-            points = [];
-            markers.forEach(m => map.removeLayer(m));
-            markers = [];
-            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
-            routeLayers.forEach(l => map.removeLayer(l));
-            routeLayers = [];
+            stopSimulation();
+            state.points = [];
+            state.lastStats = null;
             lastRouteGeoJSON = null;
-            let res = document.getElementById('results');
-            if (res) res.innerHTML = "Harita sıfırlandı.";
+            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+            state.couriers.forEach(c => c.status = 'Müsait');
+            ensureDepotExists();
+            renderCouriers();
+            redrawMarkers();
+            updateResultsList();
+            updateKPIs();
+            saveState();
+            logApi('Operasyon ekranı sıfırlandı.');
         }
+
+        loadState();
     </script>
 </body>
 </html>
