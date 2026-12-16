@@ -11,6 +11,9 @@
 
   let layers = [];
   let fleetStats = null;
+  let fleetGeoms = [];
+  let fleetTimer = null;
+  let fleetMarkers = [];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,6 +104,7 @@
       }))
     };
 
+    if (typeof stopSimulation === 'function') stopSimulation();
     const btn = $('dispatch-btn');
     btn.disabled = true;
     setMsg('⏳ API\'ye bağlanılıyor... İlk istek 30-60 saniye sürebilir (ücretsiz sunucu uyanıyor).');
@@ -138,6 +142,7 @@
       const pts = [depot, ...r.stops.map(s => snap[Number(s.orderId)]), depot];
       return fetchGeometry(pts, profile);
     }));
+    fleetGeoms = active.map(({ r, ci }, k) => ({ color: COLORS[ci % COLORS.length], name: r.courierName, coords: geoms[k] }));
     const bounds = [];
     active.forEach(({ ci }, k) => {
       const line = L.polyline(geoms[k], { color: COLORS[ci % COLORS.length], weight: 5, opacity: 0.85 }).addTo(map);
@@ -238,11 +243,78 @@
     };
   }
 
+  // ---- Canlı simülasyon: tüm kuryeler kendi rotasında, kendi renginde ----
+  function setSimText(a, b) {
+    if ($('sim-btn')) $('sim-btn').textContent = a;
+    if ($('field-sim-btn')) $('field-sim-btn').textContent = b;
+  }
+
+  function stopFleetSim() {
+    if (fleetTimer) { clearInterval(fleetTimer); fleetTimer = null; }
+    fleetMarkers.forEach(m => { try { map.removeLayer(m); } catch (e) {} });
+    fleetMarkers = [];
+    setSimText('▶️ Canlı Simüle Et', '▶️ Rota Simülasyonu');
+  }
+
+  function startFleetSim() {
+    const maxLen = Math.max(...fleetGeoms.map(g => g.coords.length));
+    const stride = Math.max(1, Math.ceil(maxLen / 250)); // demo ~25 sn sürsün
+    fleetMarkers = fleetGeoms.map(g => {
+      const icon = L.divIcon({
+        className: '',
+        html: '<div style="background:#0f172a; color:#fff; border:3px solid ' + g.color + '; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 3px 8px rgba(0,0,0,0.4);">🏍️</div>',
+        iconSize: [32, 32], iconAnchor: [16, 16]
+      });
+      return L.marker(g.coords[0], { icon }).addTo(map);
+    });
+    setSimText('⏹️ Durdur', '⏹️ Durdur');
+    log('Canlı simülasyon başladı: ' + fleetGeoms.length + ' kurye yolda.');
+    let step = 0;
+    fleetTimer = setInterval(() => {
+      step += stride;
+      let running = false;
+      fleetGeoms.forEach((g, i) => {
+        const idx = Math.min(step, g.coords.length - 1);
+        fleetMarkers[i].setLatLng(g.coords[idx]);
+        if (step < g.coords.length - 1) running = true;
+      });
+      if (!running) { stopFleetSim(); log('Tüm kuryeler turu tamamladı.'); }
+    }, 100);
+  }
+
+  if (typeof stopSimulation === 'function') {
+    const origStop = stopSimulation;
+    stopSimulation = function () { stopFleetSim(); origStop(); };
+  }
+
+  if (typeof toggleLiveSimulation === 'function') {
+    const origToggle = toggleLiveSimulation;
+    toggleLiveSimulation = function () {
+      if (fleetGeoms.length === 0) { origToggle(); return; }
+      if (fleetTimer) { stopFleetSim(); return; }
+      startFleetSim();
+    };
+  }
+
+  // Eski "Tek Kurye Sırala" kullanılırsa filo çizimlerini ve simülasyonunu bırak
+  if (typeof calculateOptimizedRoute === 'function') {
+    const origCalc = calculateOptimizedRoute;
+    calculateOptimizedRoute = function () {
+      stopFleetSim();
+      clearLayers();
+      fleetGeoms = [];
+      fleetStats = null;
+      return origCalc.apply(this, arguments);
+    };
+  }
+
   // Sıfırla butonu dağıtım çizimlerini de temizlesin
   if (typeof resetMap === 'function') {
     const origReset = resetMap;
     resetMap = function () {
+      stopFleetSim();
       clearLayers();
+      fleetGeoms = [];
       fleetStats = null;
       if ($('dispatch-results')) setMsg('Henüz dağıtım yapılmadı.');
       origReset();
